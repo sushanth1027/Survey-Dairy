@@ -11,7 +11,7 @@ const licenses=['inter','dm-sans','noto'].map(n=>src('fonts/'+n+'-license.txt'))
 const output=src('index.html')
  .replace('<html lang','<html data-portable lang')
  .replace('href="./mark.svg"',()=>`href="${mark}"`)
- .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+styles+'</style>')
+ .replace(/<link rel="stylesheet" href="\.\/style\.css(?:\?[^"]*)?">/,()=>'<style>'+styles+'</style>')
  .replace(/<script defer .*?<\/script>\n/g,'')
  .replace('</body>',()=>['base','app','editor','cloud'].map(name=>'<script>\n'+src(name+'.js').replaceAll('src="mark.svg"','src="'+mark+'"').replaceAll('src="prashanth-portrait.webp"','src="'+portrait+'"')+'\n</script>').join('\n')+'\n<!-- Font licenses\n'+licenses+'\n-->\n</body>');
 writeFileSync('dist/SurveyDiary-Demo.html',output);
