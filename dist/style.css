@@ -1012,3 +1012,85 @@ html[data-theme=dark] .ownerPortrait{box-shadow:0 5px 18px #0004}
  .ownerGreeting p{font-size:.76rem}
 }
 @media print{.ownerPortrait{display:none}}
+
+/* Forest Emerald field interactions */
+body .primary:not(.danger),#head .bottomNav .navAdd{
+ position:relative;overflow:hidden;border:0;border-radius:15px;color:white;
+ background:linear-gradient(125deg,#20795b,#104932);box-shadow:0 6px 15px #12583c29
+}
+body .primary:not(.danger):after,#head .navAdd:after{
+ content:"";position:absolute;inset:-60% auto -60% -70%;width:38%;pointer-events:none;
+ transform:skewX(-24deg);background:linear-gradient(90deg,transparent,#ffffff47,transparent);transition:left .65s
+}
+@media(hover:hover){
+ body .primary:not(.danger):hover:after,#head .navAdd:hover:after{left:140%}
+ body .primary:not(.danger):hover{transform:translateY(-2px);box-shadow:0 9px 19px #12583c36}
+ .statGrid .statTile:hover{translate:0 -3px;rotate:x 4deg;box-shadow:0 9px 22px #143e2c14}
+}
+body .outline,body .visit .cardActions .quickAction,body .detailQuick .quickAction,body .locationItem .quickAction{
+ border:0;border-radius:13px;background:var(--sky);min-height:44px
+}
+body .quickAction{padding:7px 10px}
+body .visit .cardActions .quickAction{padding-inline:4px}
+.statTile{transition:translate .25s,rotate .25s,box-shadow .25s}
+.fieldWelcome,.fieldSuccess{position:fixed;z-index:99999;display:grid;place-items:center;color:#fff}
+.fieldWelcome{inset:0;width:100%;height:100%;align-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#266747,#103d2d);animation:fieldFade .32s 1.32s forwards}
+.fieldWelcome svg{width:126px;fill:none;stroke:#e6c786;stroke-width:2}
+.fieldWelcome path{stroke-dasharray:1;animation:fieldDraw 1.15s ease-out}
+.fieldWelcome b{font-size:clamp(1.25rem,5vw,2rem);animation:slideIn .5s .25s both}
+.fieldWelcome small{color:#c3dbcd}
+@keyframes fieldDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fieldFade{to{opacity:0;visibility:hidden}}
+.fieldSuccess{pointer-events:none;left:calc(50% - 34px);top:calc(45% - 34px);width:68px;height:68px;border-radius:50%;background:#17684f;box-shadow:0 8px 30px #103d2d40;animation:fieldPop 1.2s both}
+.fieldSuccess i{position:absolute;width:5px;height:9px;background:#eac878;animation:fieldBurst .9s both}
+.fieldSuccess i:nth-child(3n){background:#7ebb91}
+@keyframes fieldBurst{from{transform:scale(.1)}to{opacity:0}}
+@keyframes fieldPop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.09);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(.95);opacity:0}}
+.timeline{position:relative;padding-inline-start:17px}
+.timeline:before{content:"";position:absolute;left:4px;top:19px;bottom:42px;width:2px;background:var(--line)}
+.timeline .visit{position:relative;overflow:visible}
+.timeline .visit:before{content:"";position:absolute;left:-18px;top:35px;width:10px;height:10px;border-radius:50%;background:#c5a15c;box-shadow:0 0 0 4px var(--bg)}
+.timeline .visitTime i{display:none}
+.timeline .finished:before{background:#30935d}
+.timeline .finished:not(:focus-within):not(:hover){background:color-mix(in srgb,var(--surface) 50%,var(--bg))}
+.timeline .nextVisit:before{background:#279a63;animation:fieldBeacon 2s 3}
+.timeline .nextVisit{border-color:transparent;background:color-mix(in srgb,var(--surface) 65%,var(--sky));box-shadow:0 5px 21px #18573719}
+@keyframes fieldBeacon{50%{box-shadow:0 0 0 7px #2898592b}}
+.weekStrip{touch-action:pan-y pinch-zoom}
+.weekDays button{border-radius:13px}
+.weekDays button.selected{animation:fieldSelect .25s ease-out}
+@keyframes fieldSelect{from{transform:translateY(3px) scale(.94)}}
+.weekDays button.isToday,.weekDays button.isToday:not(.selected),.calGrid button.current{outline:2px solid #d8b46b;outline-offset:-2px;border-radius:16px}
+.weekDays button[data-state=done] i.hasVisits,.calGrid button.has[data-state=done]:after{background:#46b27a}
+.weekDays button[data-state=both] i.hasVisits,.calGrid button.has[data-state=both]:after{background:#46b27a;translate:-4px;box-shadow:8px 0 #e3b04d}
+.weatherBand,.viewHead,.viewActions,.viewZoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.weatherBand{justify-content:space-between;background:linear-gradient(125deg,var(--surface),var(--sky));border-radius:17px;padding:14px 18px;margin-top:14px;box-shadow:var(--shadow)}
+.weatherCopy{flex:1 1 230px}
+.weatherCopy strong{font-size:.99rem}
+.weatherCopy svg{color:#be9343;margin-right:5px;animation:fieldSun 4s ease-in-out 2}
+@keyframes fieldSun{50%{transform:rotate(35deg)}}
+.weatherCopy p{font-size:.82rem;margin-top:4px}
+.rainAlert{font-weight:700;color:var(--ink)}
+dialog.fieldViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100vh;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:var(--surface)}
+.viewHead,.viewActions{padding:10px 16px;justify-content:space-between}
+.viewHead strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.viewPort{overflow:auto;overscroll-behavior:contain;background:var(--bg);touch-action:pan-x pan-y}
+.viewStage{display:grid;place-items:center;width:100%;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.viewStage :is(img,canvas,iframe){display:block;width:100%;height:100%;object-fit:contain;border:0;animation:slideIn .25s ease-out}
+.viewZoom{background:var(--sky);border-radius:14px;gap:2px}
+.viewZoom button{min-width:44px;height:44px;padding-inline:6px}
+.viewActions{justify-content:center}
+@media(max-width:600px){
+ .timeline{padding-inline-start:12px}
+ .timeline:before{left:3px}
+ .timeline .visit:before{left:-13px;width:8px;height:8px}
+ .weatherBand{padding:13px}
+ .viewActions{gap:5px;padding:8px}
+ .viewActions button{font-size:.82rem;padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){.statGrid .statTile:hover{translate:none;rotate:none}}
+@media print{#forecast,.fieldWelcome,.fieldSuccess,.timeline:before,.timeline .visit:before{display:none}}
+.weatherCopy .drops{animation:fieldDrops 1s ease-in 4}
+@keyframes fieldDrops{from{translate:1px -2px}to{translate:-1px 2px;opacity:.25}}
+.weatherBand{margin-bottom:15px}
+@media(max-width:480px){.viewZoom{flex-basis:100%;justify-content:center}.viewActions{gap:7px}}

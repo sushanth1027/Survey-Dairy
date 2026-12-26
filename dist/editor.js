@@ -33,7 +33,7 @@ function editor(s){
  if(s&&v===activeField(s,key))continue;
  rec[key]=v;delete rec[key+'Kn'];
  }
- await writeList(s?entries.map(x=>x.id===s.id?rec:x):[...entries,rec],'saved',()=>{
+ await writeList(s?entries.map(x=>x.id===s.id?rec:x):[...entries,rec],rec.done&&!s?.done?'done':'saved',()=>{
  if(day!==rec.date||page!=='diary')window.scrollTo(0,0);
  day=rec.date;month=day.slice(0,7)+'-01';page='diary';query='';filter='any';
  })

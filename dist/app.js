@@ -54,10 +54,11 @@ function render(){
  $('app').className='wrap';
  $('app').innerHTML=`<div class="topLine"><div class="pageCrumb">${t(page==='diary'?'fieldDiary':page)}</div><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div></div>`+storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():page==='locations'?locations():page==='reports'?reports():archive());
  if(page==='all'||page==='sketch')results();else thumbs();
+ enhanceField();
 }
 function weekStrip(){
  const start=shift(day,-((parseDay(day).getUTCDay()+6)%7));
- return `<div class="weekStrip"><button class="icon" data-a="weekPrev" aria-label="${t('weekPrev')}">${ic('prev',18)}</button><div class="weekDays">${Array.from({length:7},(_,i)=>{const k=shift(start,i),n=entries.filter(s=>s.date===k).length;return `<button data-a="day" data-day="${k}" aria-pressed="${k===day}" class="${k===day?'selected':''} ${k===indiaDate()?'isToday':''}"><span>${fmtDate(k,{weekday:'short'})}</span><b>${+k.slice(-2)}</b><i class="${n?'hasVisits':''}"></i></button>`}).join('')}</div><button class="icon" data-a="weekNext" aria-label="${t('weekNext')}">${ic('next',18)}</button></div>`
+ return `<div class="weekStrip"><button class="icon" data-a="weekPrev" aria-label="${t('weekPrev')}">${ic('prev',18)}</button><div class="weekDays">${Array.from({length:7},(_,i)=>{const k=shift(start,i),n=entries.filter(s=>s.date===k).length;return `<button data-a="day" data-day="${k}" ${dayMarks(k)} aria-pressed="${k===day}" class="${k===day?'selected':''} ${k===indiaDate()?'isToday':''}"><span>${fmtDate(k,{weekday:'short'})}</span><b>${+k.slice(-2)}</b><i class="${n?'hasVisits':''}"></i></button>`}).join('')}</div><button class="icon" data-a="weekNext" aria-label="${t('weekNext')}">${ic('next',18)}</button></div>`
 }
 function statTile(label,value,icon,color){return `<div class="statTile"><div class="statIcon ${color}">${ic(icon,22)}</div><div><span>${t(label)}</span><b>${value}</b></div></div>`}
 function planner(){
@@ -68,7 +69,7 @@ function planner(){
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
  <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t('allDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
  <div class="statGrid">${statTile('total',n,'plot','gold')}${statTile('done',done,'done','green')}${statTile('left',n-done,'time','amber')}</div>
- <div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
+ <div id="forecast"></div><div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
  const group=list.filter(s=>(s.time<'12:00')===(!i));
  return group.length?`<div class="period timeline"><div class="groupTitle ${k}">${ic(k,24)}<h2>${t(k)}</h2><span class="count">${group.length}</span><i></i></div>
  ${group.map(s=>card(s,s===next)).join('')}</div>`:''}).join('')}</section>
@@ -106,7 +107,7 @@ function calendar(){
  return `<div class="calHead"><h2>${fmtDate(month,{month:'long',year:'numeric'})}</h2><div>${ib('prev','prev')}${ib('next','next')}</div></div>
  <div class="calGrid">${weekdays.map(w=>'<span>'+w+'</span>').join('')}${Array.from({length:total},(_,i)=>{
  const key=shift(month,i-offset),sel=key===day,other=key.slice(0,7)!==month.slice(0,7),has=seen.has(key);
- return `<button type="button" data-a="day" data-day="${key}" aria-pressed="${sel}" aria-label="${fmtDate(key)}${has?', '+count(entries.filter(s=>s.date===key).length):''}" class="${other?'dim ':''}${has?'has ':''}${sel?'chosen ':''}${key===indiaDate()?'current':''}">${+key.slice(-2)}</button>`
+ return `<button type="button" data-a="day" data-day="${key}" ${dayMarks(key)} aria-pressed="${sel}" aria-label="${fmtDate(key)}${has?', '+count(entries.filter(s=>s.date===key).length):''}" class="${other?'dim ':''}${has?'has ':''}${sel?'chosen ':''}${key===indiaDate()?'current':''}">${+key.slice(-2)}</button>`
  }).join('')}</div>
  ${month!==indiaDate().slice(0,7)+'-01'||day!==indiaDate()?btn('today','today','','link today'):''}`
 }
@@ -144,7 +145,7 @@ function confirmAction(k,action,label,glyph='remove'){
 }
 async function writeList(list,success,after){
  try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){return toast(privateKey?cloudError(e):'error')}
- over.close();modal.close();if(after)after();render();if(success)toast(temp&&!privateKey?'memory':success);
+ over.close();modal.close();if(after)after();render();if(success==='done')celebrateVisit();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
  if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
@@ -190,7 +191,7 @@ document.addEventListener('click',async e=>{
  if(a==='toggle')return writeList(entries.map(x=>x.id===id?{...s,done:!s.done}:x),s.done?'saved':'done');
  if(a==='delete')return confirmAction('sure','destroy','delete');
  if(a==='destroy')return writeList(entries.filter(x=>x.id!==id),'deleted');
- if(a==='quickSketch'){currentId=id;return openUpload(s.art,false)}
+ if(a==='quickSketch'){currentId=id;return s.art?viewSketch(s):openUpload(null,false)}
  if(a==='getArt')return getArt(s.art);
  if(a==='draftSketch')return openUpload(draftArt,true);
  if(over.open)uploadAction(a,b)
@@ -202,5 +203,5 @@ for(const d of [modal,over]){
 let lastDate=indiaDate();
 function rollover(){const today=indiaDate();if(lastDate!==today&&!modal.open&&!over.open){if(day===lastDate){day=today;month=day.slice(0,7)+'-01'}lastDate=today;render()}}
 document.addEventListener('visibilitychange',()=>{rollover();updateHeroClock();document.documentElement.classList.toggle('pageHidden',document.hidden)});setInterval(()=>{rollover();updateHeroClock()},60000);
-document.addEventListener('DOMContentLoaded',async()=>{await initDB();render()});
+document.addEventListener('DOMContentLoaded',async()=>{welcomeField();await initDB();render()});
 
