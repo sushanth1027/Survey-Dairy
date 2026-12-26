@@ -125,6 +125,7 @@ function cleanProductionDiary(rows){
  });
 }
 async function initDB(){
+ if(!demoMode)throw Error('denied');
  try{
  db=await new Promise((resolve,reject)=>{const req=indexedDB.open(demoMode?'survey-diary-demo-v1':'survey-diary-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('planner');req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result)});
  await new Promise((resolve,reject)=>{
@@ -141,6 +142,7 @@ async function initDB(){
 
 }
 async function persist(list){
+ if(!demoMode)throw Error('denied');
  if(!temp)await new Promise((resolve,reject)=>{const txn=db.transaction('planner','readwrite');txn.oncomplete=resolve;txn.onabort=txn.onerror=()=>reject(txn.error);txn.objectStore('planner').put(list,'surveys')});
  entries=list;
 }

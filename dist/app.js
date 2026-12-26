@@ -45,6 +45,7 @@ function topbar(k,close='close'){return `<div class="modalTitle"><h2>${t(k)}</h2
 function render(){
  applyTheme();
  document.documentElement.lang=lang?'kn-IN':'en-IN';
+ if(!demoMode&&!privateKey)return loginPage();
  document.title=t('brand')+' · '+t(page);
  $('head').innerHTML=`<div class="desktopBrand"><button class="brand" data-a="home"><img src="mark.svg" alt=""><span>${t('brand')}</span></button></div>
  <nav class="sideNav">${navButton('diary','home','home')}${navButton('all','cal')}${navButton('locations','pin')}${mapMenu()}${navButton('sketch','sketch')}${navButton('reports','chart')}</nav>
@@ -145,7 +146,7 @@ function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
 }
 async function writeList(list,success,after){
- try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){if(e.message==='cancel')return;return toast(privateKey?cloudError(e):'error')}
+ try{if(privateKey)await storePrivate(list);else if(demoMode)await persist(list);else throw Error('denied')}catch(e){if(e.message==='cancel')return;return toast(privateKey?cloudError(e):'error')}
  over.close();modal.close();if(after)after();render();if(success==='done')celebrateVisit();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
@@ -159,6 +160,8 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a,id=b.closest('[data-id]')?.dataset.id||currentId,s=get(id);
  if(a==='kn'||a==='en'){lang=+(a==='kn');try{localStorage.setItem('survey-lang',a)}catch{}render();return}
+ if(a==='importOld')return importOld();
+ if(a==='copyOld')return copyOld(b);
  if(a==='home'||a==='today'){if(a==='home')page='diary';pickDay(indiaDate());return}
  if(a==='motion'){motionToggle();return}
  if(a==='theme'){dark=!dark;try{localStorage.setItem('survey-theme',dark?'dark':'light')}catch{}render();return}
@@ -219,5 +222,5 @@ for(const d of [modal,over]){
 let lastDate=indiaDate();
 function rollover(){const today=indiaDate();if(lastDate!==today&&!modal.open&&!over.open){if(day===lastDate){day=today;month=day.slice(0,7)+'-01'}lastDate=today;render()}}
 document.addEventListener('visibilitychange',()=>{rollover();updateHeroClock();document.documentElement.classList.toggle('pageHidden',document.hidden)});setInterval(()=>{rollover();updateHeroClock()},60000);
-document.addEventListener('DOMContentLoaded',async()=>{welcomeField();await initDB();render()});
+document.addEventListener('DOMContentLoaded',async()=>{welcomeField();if(demoMode)await initDB();render()});
 

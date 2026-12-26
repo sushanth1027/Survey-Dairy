@@ -43,10 +43,10 @@ async function loadPrivate(b){
  try{
  const records=[];let after='';
  do{const result=await cloudRequest(key,'GET',null,after);records.push(...result.rows);after=result.after}while(after);
- if(!b.isConnected||(!privateKey&&!modal.open))return;
+ if(!b.isConnected||(!privateKey&&!modal.open&&!$('cloudLogin')))return;
  privateKey=key;entries=records;currentId=null;query='';filter='any';imageCache.clear();draftArt=work=null;
  if(modal.open)modal.close();
- if(modal.contains($("toasts")))document.body.append($("toasts"));modal.replaceChildren();pickDay(indiaDate());
+ if(modal.contains($("toasts")))document.body.append($("toasts"));modal.replaceChildren();pickDay(privateKey&&records.length&&page==='diary'?day:indiaDate());
  }catch(e){toast(cloudError(e))}finally{b.disabled=false;saving=false}
 }
 async function storePrivate(list){
@@ -76,7 +76,55 @@ async function storePrivate(list){
 }
 function storageBanner(){
  if(demoMode)return '';
- return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t(privateKey?'private':entries.some(s=>s.sample)?'sampleDevice':'deviceOnly')+'</b>'+ (privateKey?btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','lock','link'))+'</div>'
+ return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t(privateKey?'private':entries.some(s=>s.sample)?'sampleDevice':'deviceOnly')+'</b>'+ (privateKey?btn('importOld','importOld','upload','link')+btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','lock','link'))+'</div>'
 }
 addEventListener('pageshow',e=>{if(e.persisted&&privateKey)location.reload()});
 
+
+Object.assign(copy,{
+ importOld:['Recover old visits','ಹಳೆಯ ಭೇಟಿಗಳನ್ನು ಪಡೆಯಿರಿ'],
+ copyOld:['Copy to shared diary','ಹಂಚಿದ ಡೈರಿಗೆ ನಕಲಿಸಿ'],
+ explainOld:['Select a visit saved in this browser before cloud sign-in. Both diary users will see it. The original stays untouched.','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಿಂದೆಯೇ ಉಳಿಸಿದ ಭೇಟಿಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ. ಇಬ್ಬರಿಗೂ ಕಾಣಿಸುತ್ತದೆ. ಮೂಲ ಪ್ರತಿ ಉಳಿಯುತ್ತದೆ.'],
+ noOld:['No unimported visits found in this browser. Try the original phone and browser.','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಳೆಯ ಭೇಟಿಗಳಿಲ್ಲ. ಮೊದಲು ಬಳಸಿದ ಫೋನ್ ಮತ್ತು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.'],
+ cloudGuide:['Use your access key to open the shared diary. Visits and sketches save directly to Cloudflare D1. Internet required.','ಹಂಚಿದ ಡೈರಿ ತೆರೆಯಲು ಪ್ರವೇಶ ಕೀ ಬಳಸಿ. ಭೇಟಿಗಳು ಮತ್ತು ನಕ್ಷೆಗಳು ನೇರವಾಗಿ ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯ.'],
+ oldHint:['For an older entry, sign in on the original device and choose Recover old visits.','ಹಳೆಯ ಭೇಟಿಗಾಗಿ ಹಿಂದಿನ ಸಾಧನದಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಮತ್ತು ಹಳೆಯ ಭೇಟಿಗಳನ್ನು ಪಡೆಯಿರಿ ಆಯ್ಕೆಮಾಡಿ.'],
+ recoveryError:['Cannot read old visits in this browser.','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಳೆಯ ಭೇಟಿಗಳನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.']
+});
+function loginPage(){
+ $('head').replaceChildren();
+ $('app').className='loginWrap';
+ $('app').innerHTML='<section class="panel loginCard"><div class="loginArt"><img width="52" height="52" src="mark.svg" alt=""></div><div class="inner"><div class="langs"><button data-a="en" aria-pressed="'+!lang+'">English</button><button data-a="kn" aria-pressed="'+!!lang+'">ಕನ್ನಡ</button></div><h1>'+t('brand')+'</h1><p>'+t('cloudGuide')+'</p><form id="cloudLogin"><label>'+t('accessKey')+'<input id="keyinput" required type="password" autocomplete="off" spellcheck="false"></label><button class="primary" type="submit">'+ic('lock')+t('enter')+'</button></form><p>'+t('oldHint')+'</p></div></section>';
+ $('cloudLogin').onsubmit=e=>{e.preventDefault();loadPrivate(e.target.querySelector('button'))};
+}
+function readOld(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('survey-diary-v1');
+  let missing=false;
+  request.onupgradeneeded=()=>{missing=true;request.transaction.abort()};
+  request.onerror=()=>missing?resolve([]):reject(request.error);
+  request.onsuccess=()=>{
+   const db=request.result;
+   try{
+    const q=db.transaction('planner','readonly').objectStore('planner').get('surveys');
+    q.onsuccess=()=>resolve(cleanProductionDiary(q.result||[]).filter(x=>!get(x.id)&&!x.art?.plot));
+    q.onerror=()=>reject(q.error);
+   }catch(e){reject(e)}finally{db.close()}
+  };
+ })
+}
+async function importOld(){
+ if(!privateKey||saving)return;
+ try{
+  const rows=await readOld();
+  show(modal,topbar('importOld')+'<div class="inner"><p>'+t(rows.length?'explainOld':'noOld')+'</p>'+rows.map(x=>'<section class="mapJob"><strong>'+esc(x.date)+' · '+esc(x.time)+'</strong><p>'+esc([x.applicant,x.village,x.sy].filter(Boolean).join(' · '))+'</p>'+btn('copyOld','copyOld','upload','primary','data-old="'+esc(x.id)+'"')+'</section>').join('')+'</div>','small')
+ }catch{toast('recoveryError')}
+}
+async function copyOld(b){
+ if(!privateKey||saving)return;
+ b.disabled=true;
+ try{
+  const rec=(await readOld()).find(x=>x.id===b.dataset.old);
+  if(!rec||!b.isConnected)return toast('conflict');
+  await writeList([...entries,{...rec,version:0}],'saved',()=>{day=rec.date;month=day.slice(0,7)+'-01';page='diary'})
+ }catch{toast('recoveryError')}finally{b.disabled=false}
+}

@@ -1123,3 +1123,13 @@ button.fieldMint,.fieldPanel a.quickAction,.moveLine{background:#def0e5;color:#1
 @media(max-width:1150px){.statGrid.visitStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.pulseMap{animation:mapPop .65s ease-out 2}}
 @keyframes mapPop{50%{transform:scale(1.13);box-shadow:0 0 0 5px #ed942633}}
+
+body:has(#cloudLogin){padding:0!important;margin:0!important;display:block!important}
+body:has(#cloudLogin) #head{display:none!important}
+#app.loginWrap{display:grid;place-items:center;min-height:100svh;padding:16px;margin:auto;width:100%}
+.loginCard{width:min(100%,460px);overflow:hidden;padding:0}
+.loginArt{padding:24px;height:125px;background:url(survey-landscape.webp) center/cover}
+.loginCard .inner{padding:24px}.loginCard h1{font-size:26px;margin:18px 0 8px}
+.loginCard p{line-height:1.55;font-size:14px;margin:14px 0}
+#cloudLogin input,#cloudLogin button{display:flex;width:100%;min-height:49px;margin:10px 0}
+#cloudLogin button{justify-content:center}
