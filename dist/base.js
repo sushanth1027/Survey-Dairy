@@ -115,12 +115,30 @@ function samples(){
  ];
  return seed.map(([offset,time,village,villageKn,applicant,applicantKn,sy,purpose,plot,notes='',notesKn=''],i)=>({id:newId(),sample:true,date:shift(indiaDate(),offset),time,village,villageKn,applicant,applicantKn,sy,purpose,notes,notesKn,done:offset<0||!i,art:plot?{plot,lines:[]}:null}))
 }
+function cleanProductionDiary(rows){
+ const templates=samples();
+ return rows.flatMap(row=>{
+  if(row.sample!==true)return [row];
+  const original=templates.find(x=>['village','applicant','sy','purpose','notes','villageKn','applicantKn','notesKn'].every(k=>(x[k]||'')===(row[k]||'')));
+  if(original&&!row.contact&&!row.landmark&&!row.gps&&!row.art?.kind&&!row.art?.file&&!row.art?.photo&&!row.art?.lines?.length&&(!row.art||row.art.plot===original.art?.plot))return [];
+  const kept={...row};delete kept.sample;return [kept];
+ });
+}
 async function initDB(){
  try{
  db=await new Promise((resolve,reject)=>{const req=indexedDB.open(demoMode?'survey-diary-demo-v1':'survey-diary-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('planner');req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result)});
- const data=await new Promise((resolve,reject)=>{const q=db.transaction('planner').objectStore('planner').get('surveys');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
- if(data!==undefined)entries=data;else await persist(samples());
- }catch{temp=true;entries=samples()}
+ await new Promise((resolve,reject)=>{
+  const txn=db.transaction('planner','readwrite'),store=txn.objectStore('planner'),q=store.get('surveys');
+  txn.oncomplete=resolve;txn.onabort=()=>reject(txn.error);
+  q.onsuccess=()=>{
+   const rows=q.result;
+   entries=rows??(demoMode?samples():[]);
+   if(!demoMode&&entries.some(x=>x.sample===true)){entries=cleanProductionDiary(entries);store.put(entries,'surveys')}
+   else if(rows===undefined)store.put(entries,'surveys');
+  };
+ });
+ }catch{temp=true;entries=demoMode?samples():[]}
+
 }
 async function persist(list){
  if(!temp)await new Promise((resolve,reject)=>{const txn=db.transaction('planner','readwrite');txn.oncomplete=resolve;txn.onabort=txn.onerror=()=>reject(txn.error);txn.objectStore('planner').put(list,'surveys')});

@@ -151,7 +151,7 @@ async function writeList(list,success,after){
 function settings(){
  if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
  const has=entries.some(s=>s.sample);
- show(modal,topbar('settings')+`<div class="inner">${demoMode?'':`<h3>${t('share')}</h3><p>${t('demoText')}</p><a class="demoDownload outline" href="./SurveyDiary-Demo.html" download="SurveyDiary-Demo.html">${ic('download')}${t('sendDemo')}</a><hr>`}<h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}${demoMode?'':`<details class="syncOptions"><summary>${t('optionalSync')}</summary><p>${t('syncHint')}</p>${btn('private','enter','lock','outline')}</details>`}</div>`,'small');
+ show(modal,topbar('settings')+`<div class="inner"><h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}${demoMode?`<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}`:''}${demoMode?'':`<details class="syncOptions"><summary>${t('optionalSync')}</summary><p>${t('syncHint')}</p>${btn('private','enter','lock','outline')}</details>`}</div>`,'small');
 }
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){filter=e.target.value;results()}if(e.target.id==='jump'&&e.target.value)pickDay(e.target.value)});
@@ -183,8 +183,8 @@ document.addEventListener('click',async e=>{
  if(a==='print')return window.print();
  if(a==='backup')return downloadFile(new Blob([JSON.stringify({surveyDiary:1,entries},null,2)],{type:'application/json'}),'Survey-Diary-'+indiaDate()+'.json');
  if(a==='clearSamples')return confirmAction('removeConfirm','removeSamples','removeSample');
- if(a==='removeSamples')return writeList(entries.filter(x=>!x.sample));
- if(a==='seed')return writeList([...entries,...samples()],'',()=>{day=indiaDate();month=day.slice(0,7)+'-01'});
+ if(demoMode&&a==='removeSamples')return writeList(entries.filter(x=>!x.sample));
+ if(demoMode&&a==='seed')return writeList([...entries,...samples()],'',()=>{day=indiaDate();month=day.slice(0,7)+'-01'});
  if(a==='fieldMode')return openField(s);
  if(a==='saveChecks'){
  const [,contacted,meeting]=$('checks').querySelectorAll('input');

@@ -1,7 +1,7 @@
 "use strict";
 Object.assign(copy,{
  private:['Synced diary','ಸಿಂಕ್ ಮಾಡಿದ ಡೈರಿ'],enter:['Sign in','ಸೈನ್ ಇನ್'],leave:['Sign out','ಹೊರಬನ್ನಿ'],refresh:['Refresh','ಮರುಲೋಡ್ ಮಾಡಿ'],
- deviceOnly:['Saved on this device','ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ'],
+ deviceOnly:['This browser only · Not synced','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ · ಸಿಂಕ್ ಆಗಿಲ್ಲ'],
  sampleDevice:['Sample diary · saved on this device','ಮಾದರಿ ಡೈರಿ · ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ'],
  optionalSync:['Optional cloud sync','ಐಚ್ಛಿಕ ಕ್ಲೌಡ್ ಸಿಂಕ್'],
  syncHint:['If you already have an approved access key, sign in here to open your synced records. Otherwise, continue using the diary on this device.','ಅನುಮೋದಿತ ಪ್ರವೇಶ ಕೀ ಇದ್ದರೆ ಸಿಂಕ್ ಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಲು ಇಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಇಲ್ಲದಿದ್ದರೆ ಈ ಸಾಧನದಲ್ಲೇ ಡೈರಿ ಬಳಸಿ.'],
@@ -76,7 +76,7 @@ async function storePrivate(list){
 }
 function storageBanner(){
  if(demoMode)return '';
- return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t(privateKey?'private':entries.some(s=>s.sample)?'sampleDevice':'deviceOnly')+'</b>'+ (privateKey?btn('sync','refresh','','link')+btn('leave','leave','','link'):'')+'</div>'
+ return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t(privateKey?'private':entries.some(s=>s.sample)?'sampleDevice':'deviceOnly')+'</b>'+ (privateKey?btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','lock','link'))+'</div>'
 }
 addEventListener('pageshow',e=>{if(e.persisted&&privateKey)location.reload()});
 
