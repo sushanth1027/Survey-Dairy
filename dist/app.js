@@ -50,7 +50,7 @@ function card(s){
  <span class="visitContent"><span class="rowTitle"><b>${esc(activeField(s,'village'))}</b>${status(s)}</span>
  <span class="meta">${info('user',name)}${info('plot',s.sy?t('number')+' '+s.sy:'')}</span>
  <span class="meta purpose">${info('sketch',t(s.purpose))}</span></span></button>
- <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}">${s.art?artCanvas(s):ic('sketch',22)+'<span>'+t('newSketch')+'</span>'}</button>
+ <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}">${s.art?artCanvas(s):ic('upload',22)+'<span>'+t('newSketch')+'</span>'}</button>
  ${ib('menu','more','more')}</article>`;
 }
 const artCanvas=s=>`<canvas width="900" height="600" data-art="${s.id}" aria-label="${t('art')}"></canvas>`;
@@ -88,13 +88,13 @@ function detail(s){
  <p class="sub">${fmtDate(s.date)} · ${timeStr(s.time).join(' ')}</p>
  <dl>${data.map(([k,v])=>v?`<div class="${['landmark','notes'].includes(k)?'wide':''}"><dt>${t(k)}</dt><dd>${k==='contact'&&/^[+0-9 ()-]+$/.test(v)?'<a href="tel:'+esc(v)+'">'+esc(v)+'</a>':esc(v)}</dd></div>`:'').join('')}</dl>
  ${s.art?`<button data-a="quickSketch" class="gridpaper detailArt" aria-label="${t('editSketch')}">${artCanvas(s)}</button>`:''}
- <div class="sideActions">${btn('quickSketch',s.art?'editSketch':'newSketch','sketch','link')}${s.art?ib('getArt','getArt','download'):''}</div>
+ <div class="sideActions">${btn('quickSketch',s.art?'editSketch':'newSketch','upload','link')}${s.art?ib('getArt','getArt','download'):''}</div>
  ${s.sample?'<span class="sample">'+t('sample')+'</span>':''}</div>
  <footer>${ib('delete','delete','remove')}${btn('edit','edit','edit','outline')}${btn('toggle',s.done?'reopen':'complete',s.done?'time':'check','primary')}</footer>`,'detail');
  thumbs()
 }
 function menu(s){
- currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':'complete',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','sketch')}${btn('delete','delete','remove','danger')}</div>`,'small')
+ currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':'complete',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
 }
 function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
@@ -141,10 +141,10 @@ document.addEventListener('click',async e=>{
  if(a==='toggle')return writeList(entries.map(x=>x.id===id?{...s,done:!s.done}:x),'saved');
  if(a==='delete')return confirmAction('sure','destroy','delete');
  if(a==='destroy')return writeList(entries.filter(x=>x.id!==id),'deleted');
- if(a==='quickSketch'){currentId=id;return sketchPad(s.art,false)}
+ if(a==='quickSketch'){currentId=id;return openUpload(s.art,false)}
  if(a==='getArt')return getArt(s.art);
- if(a==='draftSketch')return sketchPad(draftArt,true);
- if(over.open)sketchAction(a,b)
+ if(a==='draftSketch')return openUpload(draftArt,true);
+ if(over.open)uploadAction(a,b)
 });
 for(const d of [modal,over]){
  d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&!d.open&&$('keyinput'))d.replaceChildren();if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});

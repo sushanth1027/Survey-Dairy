@@ -8,7 +8,15 @@ function valid(rec){
  if(typeof rec.time!=='string'||!/^([01]\d|2[03]):[0-5]\d$/.test(rec.time))return false;
  for(const k of ['notes','applicant','landmark','contact','sy'])if(rec[k]!=null&&typeof rec[k]!=='string')return false;
  if(!rec.art)return true;
- const {photo,lines,plot}=rec.art;
+ const {photo,lines,plot,kind,file,name}=rec.art;
+ if(kind){
+ const prefix={jpeg:'data:image/jpeg;base64,/9j/',png:'data:image/png;base64,iVBORw0KGgo',pdf:'data:application/pdf;base64,JVBERi0'}[kind];
+ if(typeof prefix!=='string'||typeof name!=='string'||name.length>200||!name.toLowerCase().match(kind==='jpeg'?/\.jpe?g$/:kind==='png'?/\.png$/:/\.pdf$/))return false;
+ if(file!==undefined){
+ if(typeof file!=='string'||!file.startsWith(prefix)||file.length>1398140)return false;
+ try{if(atob(file.split(',')[1]).length>1048576)return false}catch{return false}
+ }
+ }else if(file!==undefined)return false;
  return !plot&&(!photo||typeof photo==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(photo))&&Array.isArray(lines)&&lines.every(l=>l&&['black','red','green','blue'].includes(l.ink)&&Array.isArray(l.p)&&l.p.length&&l.p.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
 }
 async function api(req,env,url){
@@ -29,16 +37,22 @@ async function api(req,env,url){
  const owner=user.owner_id;
  const idOK=id=>typeof id==='string'&&/^[0-9a-f-]{24,64}$/.test(id);
  if(req.method==='GET'){
-  const cursor=url.searchParams.get('after')||'';
+  const fileId=url.searchParams.get('file');
+ if(fileId){
+ if(!idOK(fileId))return fail(400,'bad');
+ const row=await db.prepare("SELECT json_extract(details,'$.art.file') AS file FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,fileId,Number(url.searchParams.get('v'))).first();
+ return row?.file?json(row):fail(404,'missing')
+ }
+ const cursor=url.searchParams.get('after')||'';
   if(cursor&&!idOK(cursor))return fail(400,'bad');
-  const {results}=await db.prepare('SELECT id,details,version FROM surveys WHERE owner_id=? AND id>? AND deleted=0 ORDER BY id LIMIT 32').bind(owner,cursor).all();
+  const {results}=await db.prepare("SELECT id,json_remove(details, '$.art.file') AS details,version FROM surveys WHERE owner_id=? AND id>? AND deleted=0 ORDER BY id LIMIT 32").bind(owner,cursor).all();
   return json({rows:results.map(r=>({...JSON.parse(r.details),id:r.id,version:r.version})),after:results.length===32?results.at(-1).id:null});
  }
  if(!['PUT','DELETE'].includes(req.method))return fail(405,'bad');
  if(req.headers.get('Content-Type')!=='application/json')return fail(415,'bad');
- if(Number(req.headers.get('Content-Length'))>131072)return fail(413,'large');
+ if(Number(req.headers.get('Content-Length'))>1500000)return fail(413,'large');
  const body=await req.text();
- if(utf8.encode(body).length>131072)return fail(413,'large');
+ if(utf8.encode(body).length>1500000)return fail(413,'large');
  let rec;try{rec=JSON.parse(body)}catch{return fail(400,'bad')}
  if(!idOK(rec?.id)||!Number.isSafeInteger(rec.version)||rec.version<0)return fail(400,'bad');
  const {id,version}=rec;
@@ -47,6 +61,12 @@ async function api(req,env,url){
  q=db.prepare("UPDATE surveys SET deleted=1,details='{}',version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,id,version);
  }else{
  if(!valid(rec))return fail(400,'bad');
+ if(rec.art?.kind&&!rec.art.file){
+ const old=await db.prepare("SELECT json_extract(details,'$.art') AS art FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,id,version).first();
+ if(!old?.art)return fail(409,'conflict');
+ rec.art=JSON.parse(old.art);
+ if(!rec.art.file)return fail(400,'bad')
+ }
  const data={};
  for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','done','art'])data[field]=rec[field];
  const args=[rec.date,rec.time,JSON.stringify(data),owner,id];

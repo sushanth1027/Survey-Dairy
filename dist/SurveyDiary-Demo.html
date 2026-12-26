@@ -429,6 +429,15 @@ html:lang(kn) .ring span{font-size:.72rem}
 #approval summary{cursor:pointer;color:#ad3b33}
 #keyinput,#approval input{margin:6px 0 15px;font-family:monospace}
 @media(max-width:620px){.storageBanner{font-size:.82rem;gap:6px}.storageBanner .link{max-width:48%}}
+.uploadDialog{width:min(680px,95vw)}
+.uploadDialog .draftButton{min-height:122px;flex-direction:column}
+.previewFile{background:#f5f8fc;text-align:center;border:1px solid #dae4ed;border-radius:12px;max-height:50vh;overflow:auto;font-weight:700;color:#a33736;padding:12px}
+.previewFile img{display:block;max-width:100%;margin:auto;cursor:zoom-in}
+.previewFile img:active{max-width:none}
+#fileView h3{margin:15px 0 10px;overflow-wrap:anywhere}
+.fileControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fileControls button:last-child{margin-left:auto;color:#b53138}
+#uploadNote{margin-top:12px;font-size:.92rem}
 </style>
 </head>
 <body>
@@ -442,6 +451,7 @@ html:lang(kn) .ring span{font-size:.72rem}
 "use strict";
 const $=id=>document.getElementById(id);
 const icons={
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/>',
  diary:'<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7 2v5m10-5v5M3 10h18M7.5 14h3m-3 4h6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7 2v5m10-5v5M3 10h18m-13 4h.3m3.6 0h.3m3.6 0h.3M8 18h.3m3.6 0h.3"/>',
  all:'<path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M2 10h20"/>',
@@ -472,7 +482,7 @@ const icons={
 const ic=(name,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const copy={
  share:['Share the prototype','ಮಾದರಿ ಹಂಚಿಕೊಳ್ಳಿ'],demoText:['Send this HTML file to try the diary in a browser. It includes only the original sample visits. Your saved entries and edits stay here.','ಡೈರಿಯನ್ನು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಲು ಈ HTML ಫೈಲ್ ಕಳುಹಿಸಿ. ಇದರಲ್ಲಿ ಮೂಲ ಮಾದರಿ ಭೇಟಿಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ನೀವು ಉಳಿಸಿದ ವಿವರಗಳು ಮತ್ತು ಬದಲಾವಣೆಗಳು ಇಲ್ಲಿಯೇ ಇರುತ್ತವೆ.'],sendDemo:['Download demo','ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
- brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketchbook','ರೇಖಾಚಿತ್ರಗಳು'],
+ brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketch files','ರೇಖಾಚಿತ್ರಗಳು'],
  settings:['Diary settings','ಡೈರಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು'], title:['Today’s schedule','ಇಂದಿನ ವೇಳಾಪಟ್ಟಿ'],schedule:['Survey schedule','ಸರ್ವೆ ವೇಳಾಪಟ್ಟಿ'],today:['Today','ಇಂದು'],tomorrow:['Tomorrow’s schedule','ನಾಳೆಯ ವೇಳಾಪಟ್ಟಿ'],
  add:['Add survey','ಸರ್ವೆ ಸೇರಿಸಿ'],am:['Morning','ಬೆಳಿಗ್ಗೆ'],pm:['Afternoon','ಮಧ್ಯಾಹ್ನ'], done:['Completed','ಪೂರ್ಣಗೊಂಡಿದೆ'],pending:['Scheduled','ನಿಗದಿಯಾಗಿದೆ'],
  progress:['Daily progress','ದಿನದ ಪ್ರಗತಿ'],total:['Total surveys','ಒಟ್ಟು ಸರ್ವೆಗಳು'],few:['surveys','ಸರ್ವೆಗಳು'],one:['survey','ಸರ್ವೆ'],left:['Remaining','ಬಾಕಿ'], number:['Sy. No.','ಸ. ನಂ.'],
@@ -484,10 +494,9 @@ const copy={
  date:['Date','ದಿನಾಂಕ'],time:['Visit time','ಭೇಟಿಯ ಸಮಯ'],village:['Village / place','ಗ್ರಾಮ / ಸ್ಥಳ'],applicant:['Applicant name','ಅರ್ಜಿದಾರರ ಹೆಸರು'],sy:['Survey number','ಸರ್ವೆ ಸಂಖ್ಯೆ'],purpose:['Survey type','ಸರ್ವೆ ವಿಧ'],
  contact:['Phone number','ಫೋನ್ ಸಂಖ್ಯೆ'],landmark:['Landmark / directions','ಹತ್ತಿರದ ಗುರುತು / ದಾರಿ'],notes:['Field notes','ಕ್ಷೇತ್ರ ಟಿಪ್ಪಣಿಗಳು'],status:['Status','ಸ್ಥಿತಿ'],noteHint:['Measurements, boundary details, reminders…','ಅಳತೆ, ಗಡಿ ವಿವರಗಳು, ಜ್ಞಾಪನೆಗಳು…'],
  boundary:['Boundary survey','ಗಡಿ ಗುರುತಿಸುವಿಕೆ'],division:['Subdivision','ಪೋಡಿ'],measure:['Land measurement','ಜಮೀನು ಅಳತೆ'],verification:['Site inspection','ಸ್ಥಳ ಪರಿಶೀಲನೆ'],other:['Other','ಇತರೆ'],
- complete:['Mark completed','ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಿ'],reopen:['Mark as scheduled','ನಿಗದಿಯಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ'],newSketch:['Add sketch','ರೇಖಾಚಿತ್ರ ಸೇರಿಸಿ'],editSketch:['Edit sketch','ರೇಖಾಚಿತ್ರ ತಿದ್ದಿ'],art:['Field sketch','ಸರ್ವೆ ರೇಖಾಚಿತ್ರ'],
- draw:['Draw','ಬರೆಯಿರಿ'],line:['Straight line','ಸರಳ ರೇಖೆ'],clear:['Clear','ತೆರವುಗೊಳಿಸಿ'],undo:['Undo','ಹಿಂದಕ್ಕೆ'],redo:['Redo','ಮುಂದಕ್ಕೆ'],attach:['Add photo','ಫೋಟೋ ಸೇರಿಸಿ'],replace:['Replace photo','ಫೋಟೋ ಬದಲಿಸಿ'],use:['Use sketch','ರೇಖಾಚಿತ್ರ ಬಳಸಿ'],saveArt:['Save sketch','ರೇಖಾಚಿತ್ರ ಉಳಿಸಿ'],
- imageErr:['Choose a readable photo under 20 MB.','20 MB ಗಿಂತ ಚಿಕ್ಕದಾದ ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.'],ink:['Ink colour','ಶಾಯಿಯ ಬಣ್ಣ'],black:['Blue-black','ಕಡು ನೀಲಿ'],blue:['Blue','ನೀಲಿ'],red:['Red','ಕೆಂಪು'],green:['Green','ಹಸಿರು'],
- tip:['Draw with a finger or mouse, or add a photo from your diary.','ಬೆರಳು ಅಥವಾ ಮೌಸ್ ಬಳಸಿ ಬರೆಯಿರಿ ಅಥವಾ ಡೈರಿಯ ಫೋಟೋ ಸೇರಿಸಿ.'],getArt:['Download sketch','ರೇಖಾಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
+ complete:['Mark completed','ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಿ'],reopen:['Mark as scheduled','ನಿಗದಿಯಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ'],newSketch:['Upload sketch','ಅಪ್‌ಲೋಡ್'],editSketch:['View sketch','ಚಿತ್ರ ವೀಕ್ಷಿಸಿ'],art:['Survey sketch','ಸರ್ವೆ ರೇಖಾಚಿತ್ರ'],
+ choose:['Choose file','ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ'],replace:['Replace file','ಫೈಲ್ ಬದಲಿಸಿ'],removeFile:['Remove file','ಫೈಲ್ ತೆಗೆದುಹಾಕಿ'],use:['Attach file','ಫೈಲ್ ಸೇರಿಸಿ'],saveArt:['Save changes','ಬದಲಾವಣೆ ಉಳಿಸಿ'],
+ imageErr:['Select a valid JPG, PNG or PDF file.','ಸರಿಯಾದ JPG, PNG ಅಥವಾ PDF ಆಯ್ಕೆಮಾಡಿ.'],fileLimit:['The file must be 1 MB or smaller.','ಫೈಲ್ ಗಾತ್ರ 1 MB ಅಥವಾ ಕಡಿಮೆ ಇರಬೇಕು.'],tip:['One JPG, PNG or PDF per survey, up to 1 MB.','ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು JPG, PNG ಅಥವಾ PDF ಫೈಲ್, ಗರಿಷ್ಠ 1 MB.'],getArt:['Download sketch','ರೇಖಾಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],removed:['Save to remove this attachment.','ಫೈಲ್ ತೆಗೆದುಹಾಕಲು ಉಳಿಸಿ.'],
  device:['Storage on this device','ಈ ಸಾಧನದಲ್ಲಿ ಸಂಗ್ರಹಣೆ'],storage:['Entries and sketches are saved in this browser only. Clearing site data removes them. Use sample details while testing.','ವಿವರಗಳು ಮತ್ತು ರೇಖಾಚಿತ್ರಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ. ಸೈಟ್ ಡೇಟಾ ತೆರವುಗೊಳಿಸಿದರೆ ಅವು ಅಳಿದುಹೋಗುತ್ತವೆ. ಪರೀಕ್ಷೆಗೆ ಮಾದರಿ ವಿವರಗಳನ್ನು ಬಳಸಿ.'],
  sample:['Sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳು'],removeSample:['Remove sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ'],loadSample:['Load sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ಸೇರಿಸಿ'],sampleHint:['Remove the example visits to start your own diary. Surveys you add will stay.','ನಿಮ್ಮ ಡೈರಿ ಆರಂಭಿಸಲು ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ. ನೀವು ಸೇರಿಸಿದ ಸರ್ವೆಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.'],
  removeConfirm:['Remove all sample surveys, including edits you made to them?','ನೀವು ಬದಲಾವಣೆ ಮಾಡಿದ ಮಾದರಿ ಸರ್ವೆಗಳೂ ಸೇರಿದಂತೆ ಎಲ್ಲಾ ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?'],
@@ -596,7 +605,7 @@ function card(s){
  <span class="visitContent"><span class="rowTitle"><b>${esc(activeField(s,'village'))}</b>${status(s)}</span>
  <span class="meta">${info('user',name)}${info('plot',s.sy?t('number')+' '+s.sy:'')}</span>
  <span class="meta purpose">${info('sketch',t(s.purpose))}</span></span></button>
- <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}">${s.art?artCanvas(s):ic('sketch',22)+'<span>'+t('newSketch')+'</span>'}</button>
+ <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}">${s.art?artCanvas(s):ic('upload',22)+'<span>'+t('newSketch')+'</span>'}</button>
  ${ib('menu','more','more')}</article>`;
 }
 const artCanvas=s=>`<canvas width="900" height="600" data-art="${s.id}" aria-label="${t('art')}"></canvas>`;
@@ -634,13 +643,13 @@ function detail(s){
  <p class="sub">${fmtDate(s.date)} · ${timeStr(s.time).join(' ')}</p>
  <dl>${data.map(([k,v])=>v?`<div class="${['landmark','notes'].includes(k)?'wide':''}"><dt>${t(k)}</dt><dd>${k==='contact'&&/^[+0-9 ()-]+$/.test(v)?'<a href="tel:'+esc(v)+'">'+esc(v)+'</a>':esc(v)}</dd></div>`:'').join('')}</dl>
  ${s.art?`<button data-a="quickSketch" class="gridpaper detailArt" aria-label="${t('editSketch')}">${artCanvas(s)}</button>`:''}
- <div class="sideActions">${btn('quickSketch',s.art?'editSketch':'newSketch','sketch','link')}${s.art?ib('getArt','getArt','download'):''}</div>
+ <div class="sideActions">${btn('quickSketch',s.art?'editSketch':'newSketch','upload','link')}${s.art?ib('getArt','getArt','download'):''}</div>
  ${s.sample?'<span class="sample">'+t('sample')+'</span>':''}</div>
  <footer>${ib('delete','delete','remove')}${btn('edit','edit','edit','outline')}${btn('toggle',s.done?'reopen':'complete',s.done?'time':'check','primary')}</footer>`,'detail');
  thumbs()
 }
 function menu(s){
- currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':'complete',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','sketch')}${btn('delete','delete','remove','danger')}</div>`,'small')
+ currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':'complete',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
 }
 function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
@@ -687,10 +696,10 @@ document.addEventListener('click',async e=>{
  if(a==='toggle')return writeList(entries.map(x=>x.id===id?{...s,done:!s.done}:x),'saved');
  if(a==='delete')return confirmAction('sure','destroy','delete');
  if(a==='destroy')return writeList(entries.filter(x=>x.id!==id),'deleted');
- if(a==='quickSketch'){currentId=id;return sketchPad(s.art,false)}
+ if(a==='quickSketch'){currentId=id;return openUpload(s.art,false)}
  if(a==='getArt')return getArt(s.art);
- if(a==='draftSketch')return sketchPad(draftArt,true);
- if(over.open)sketchAction(a,b)
+ if(a==='draftSketch')return openUpload(draftArt,true);
+ if(over.open)uploadAction(a,b)
 });
 for(const d of [modal,over]){
  d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&!d.open&&$('keyinput'))d.replaceChildren();if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});
@@ -740,7 +749,7 @@ function editor(s){
  }
 }
 function updateDraft(){
- $('draft').innerHTML=`<button class="draftButton" type="button" data-a="draftSketch">${draftArt?'<canvas class="gridpaper" width="450" height="300" id="draftImage"></canvas>':ic('sketch')}${t(draftArt?'editSketch':'newSketch')}</button>`;
+ $('draft').innerHTML=`<button class="draftButton" type="button" data-a="draftSketch">${draftArt?'<canvas class="gridpaper" width="450" height="300" id="draftImage"></canvas>':ic('upload')}${t(draftArt?'editSketch':'newSketch')}</button>`;
  if(draftArt)paint($('draftImage'),draftArt)
 }
 const inks={black:'#1d3654',blue:'#135ddc',red:'#cd483b',green:'#168066'};
@@ -777,6 +786,7 @@ function paint(canvas,art,grid=false){
  for(let i=0;i<=900;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.moveTo(0,i);ctx.lineTo(900,i);ctx.stroke()}
  }
  if(!art)return;
+ if(art.kind==='pdf'){ctx.fillStyle='#b43b39';ctx.font='bold 140px sans-serif';ctx.textAlign='center';ctx.fillText('PDF',450,350);return}
  if(art.photo){
  let pic=imageCache.get(art.photo);
  if(!pic){pic=new Image();pic.src=art.photo;if(imageCache.size>25)imageCache.clear();imageCache.set(art.photo,pic)}
@@ -790,66 +800,81 @@ function paint(canvas,art,grid=false){
  }
 }
 async function getArt(art){
+ if(art?.kind){
+ try{
+ const src=await original(art);
+ const data=await (await fetch(src)).blob();
+ downloadFile(data,art.name.replace(/[\/]/g,'_'));
+ }catch{toast('unavailable')}
+ return;
+ }
  if(art?.photo){const im=imageCache.get(art.photo)||new Image();if(!im.src)im.src=art.photo;await im.decode();imageCache.set(art.photo,im)}
  const c=document.createElement('canvas');c.width=1800;c.height=1200;paint(c,art,true);
  c.toBlob(blob=>downloadFile(blob,'Sketch-'+(get(currentId)?.date||day)+'.png'));
 }
-let work,mode,ink,undos,redos,fromForm,capture;
-const hasArt=()=>Boolean(work.photo||work.plot||work.lines.length);
-function redraw(){
- paint($('drawArea'),work);
- over.querySelector('[data-a="undo"]').disabled=!undos.length;
- over.querySelector('[data-a="redo"]').disabled=!redos.length;
- over.querySelector('[data-a="clear"]').disabled=!hasArt();
- over.querySelector('[data-a="getWork"]').disabled=!hasArt();
- over.querySelectorAll('[data-ink],[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ink===ink||b.dataset.tool===mode));
- $('attachLabel').textContent=t(work.photo?'replace':'attach');
+let work=null,fromForm=false;
+async function original(art){
+ if(art.file)return art.file;
+ const rec=get(currentId);
+ const r=await fetch('/api/surveys?file='+encodeURIComponent(rec.id)+'&v='+rec.version,{headers:{Authorization:'Bearer '+privateKey},cache:'no-store',redirect:'error'});
+ if(!r.ok)throw Error();
+ return (await r.json()).file
 }
-function checkpoint(){undos.push({...work,lines:[...work.lines]});if(undos.length>80)undos.shift();redos=[]}
-function sketchPad(art,isDraft){
- fromForm=isDraft;work=art?structuredClone(art):{lines:[]};mode='draw';ink='black';undos=[];redos=[];capture=null;
- show(over,topbar('art','back')+`<div class="inner">
- <div class="toolsRow"><div>${ib('draw','draw','edit','data-tool="draw"')}${ib('line','line','line','data-tool="line"')}</div>
- <div>${Object.keys(inks).map(k=>`<button class="ink" data-a="ink" data-ink="${k}" aria-label="${t(k)}" style="--ink:${inks[k]}"></button>`).join('')}</div>
- <div>${ib('undo','undo')}${ib('redo','redo')}${ib('clear','clear','remove')}</div></div>
- <canvas class="gridpaper" width="1800" height="1200" id="drawArea" aria-label="${t('art')}"></canvas>
- <div class="photoControls"><button data-a="photo" class="link">${ic('photo')}<span id="attachLabel"></span></button><input type="file" id="photoPicker" hidden accept="image/*">${ib('getWork','getArt','download')}</div><p>${t('tip')}</p>
- </div><footer>${btn('back','cancel','','outline')}${btn('saveArt',isDraft?'use':'saveArt','check','primary')}</footer>`,'pad');
- redraw();
- const area=$('drawArea');
- function pt(e){const r=area.getBoundingClientRect();return [Math.round(900*(e.clientX-r.left)/r.width),Math.round(600*(e.clientY-r.top)/r.height)]}
- area.onpointerdown=e=>{if(capture!==null||e.button!==0)return;e.preventDefault();area.setPointerCapture(e.pointerId);capture=e.pointerId;checkpoint();work.lines.push({ink,p:[pt(e)]});redraw()};
- area.onpointermove=e=>{if(e.pointerId!==capture)return;const line=work.lines.at(-1);const point=pt(e);if(mode==='line')line.p[1]=point;else line.p.push(point);paint(area,work)};
- area.onpointerup=e=>{if(e.pointerId===capture){area.onpointermove(e);capture=null;redraw()}};
- area.onlostpointercapture=e=>{if(e.pointerId===capture)capture=null};
- $('photoPicker').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value='';
- const button=over.querySelector('[data-a="saveArt"]');button.disabled=true;
- try{
- if(f.size>20*1024*1024)throw Error();
- const url=URL.createObjectURL(f);const img=new Image();
- try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
- if(!area.isConnected||!over.open)return;
- const c=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;
- const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
- checkpoint();work={photo:c.toDataURL('image/jpeg',.87),lines:[]};redraw()
- }catch{toast('imageErr')}finally{button.disabled=false}
- };
+function openUpload(art,draft){
+ work=art;fromForm=draft;
+ show(over,topbar('art','back')+'<div class="inner"><div id="fileView"></div><input type="file" hidden id="uploadInput" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf"><p id="uploadNote">'+t('tip')+'</p></div><footer>'+btn('back','cancel','','outline')+btn('applyFile',draft?'use':'saveArt','check','primary')+'</footer>','uploadDialog');
+ $('uploadInput').onchange=readUpload;
+ fileView(false)
 }
-async function sketchAction(a,b){
- if(a==='photo')return $('photoPicker').click();
- if(a==='getWork')return getArt(work);
- if(a==='saveArt'){
- const art=hasArt()?work:null;
- if(fromForm){draftArt=art;updateDraft();over.close();return}
- return writeList(entries.map(s=>s.id===currentId?{...s,art}:s),'saved')
+function fileView(changed){
+ const area=$('fileView');
+ const apply=over.querySelector('[data-a=applyFile]');
+ apply.disabled=!changed;
+ area.innerHTML=work?'<div class="previewFile"></div><h3>'+esc(work.name||t('art'))+'</h3><div class="fileControls">'+btn('pickFile','replace','upload','outline')+ib('getFile','getArt','download')+ib('removeFile','removeFile','remove')+'</div>':(changed?'<p>'+t('removed')+'</p>':'')+btn('pickFile','choose','upload','draftButton');
+ if(!work)return;
+ const display=area.querySelector('.previewFile');
+ if(work.kind==='pdf'){display.textContent='PDF · '+Math.ceil(work.bytes/1024)+' KB';return}
+ if(work.kind){
+ const art=work;
+ const img=new Image();img.alt=t('art');img.src=art.photo;display.append(img);
+ original(art).then(src=>{if(img.isConnected)img.src=src}).catch(()=>toast('unavailable'));
+ }else{
+ const c=document.createElement('canvas');c.width=1500;c.height=1000;display.append(c);paint(c,work)
  }
- if(a==='clear'){checkpoint();work={lines:[]}}
- if(a==='undo'&&undos.length){redos.push(work);work=undos.pop()}
- if(a==='redo'&&redos.length){undos.push(work);work=redos.pop()}
- if(a==='ink')ink=b.dataset.ink;
- if(a==='draw'||a==='line')mode=a;
- redraw();
+}
+async function readUpload(event){
+ const input=event.target,file=input.files[0];if(!file)return;
+ input.value='';
+ const note=$('uploadNote');
+ if(file.size>1048576){note.textContent=t('fileLimit');return}
+ const apply=over.querySelector('[data-a=applyFile]'),before=apply.disabled;
+ apply.disabled=true;
+ $('fileView').querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+ const src=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(file)});
+ const payload=src.slice(src.indexOf(',')+1);
+ const kind=payload.startsWith('JVBERi0')?'pdf':payload.startsWith('/9j/')?'jpeg':payload.startsWith('iVBORw0KGgo')?'png':'';
+ if(!kind||!file.name.toLowerCase().match(kind==='jpeg'?/\.jpe?g$/:kind==='png'?/\.png$/:/\.pdf$/))throw Error();
+ const art={kind,name:file.name.slice(-200),bytes:file.size,file:'data:'+(kind==='pdf'?'application/pdf':'image/'+kind)+';base64,'+payload,lines:[]};
+ if(kind!=='pdf'){
+ const im=new Image();im.src=art.file;await im.decode();
+ const c=document.createElement('canvas'),ratio=Math.min(1,400/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*ratio));c.height=Math.max(1,Math.round(im.height*ratio));
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);
+ art.photo=c.toDataURL('image/jpeg',.7);
+ }
+ if(!over.open||!input.isConnected)return;
+ work=art;note.textContent=t('tip');fileView(true)
+ }catch{if(input.isConnected){fileView(!before);note.textContent=t('imageErr')}}
+}
+async function uploadAction(a,b){
+ if(a==='pickFile')return $('uploadInput').click();
+ if(a==='getFile')return getArt(work);
+ if(a==='removeFile'){work=null;return fileView(true)}
+ if(a==='applyFile'){
+ if(fromForm){draftArt=work;updateDraft();over.close();return}
+ b.disabled=true;
+ await writeList(entries.map(s=>s.id===currentId?{...s,art:work}:s),'saved');b.disabled=false
+ }
 }
 
 </script>
@@ -864,10 +889,10 @@ Object.assign(copy,{
  keyHelp:['Save the private key in your password manager. Share only the approval ID with the administrator. Each new request generates a new key.','ಖಾಸಗಿ ಕೀಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ. ಅನುಮೋದನೆ ಐಡಿಯನ್ನು ಮಾತ್ರ ನಿರ್ವಾಹಕರಿಗೆ ನೀಡಿ. ಪ್ರತಿ ಹೊಸ ಕೋರಿಕೆಗೆ ಹೊಸ ಕೀ ಸಿಗುತ್ತದೆ.'],
  approval:['Approval ID','ಅನುಮೋದನೆ ಐಡಿ'],denied:['Access key missing or not approved.','ಪ್ರವೇಶ ಕೀ ಇಲ್ಲ ಅಥವಾ ಅನುಮೋದನೆ ಸಿಕ್ಕಿಲ್ಲ.'],
  unavailable:['Connection failed. Try again before closing.','ಸಂಪರ್ಕ ಸಾಧ್ಯವಾಗಿಲ್ಲ. ಮುಚ್ಚುವ ಮೊದಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
- large:['This visit exceeds 128 KB. Use a smaller sketch or remove the photo.','ಈ ದಾಖಲೆಯ ಗಾತ್ರ 128 KB ಮೀರಿದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ ಅಥವಾ ಫೋಟೋ ತೆಗೆದುಹಾಕಿ.'],
+ large:['The file is too large.','ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ.'],
  conflict:['This record changed. Refresh the diary before editing again.','ದಾಖಲೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ತಿದ್ದುವ ಮೊದಲು ಮರುಲೋಡ್ ಮಾಡಿ.'],
  bad:['Check your visit details.','ಭೇಟಿಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'],
- onlineOnly:['Saved to Cloudflare D1. Use small sketches. Each record can be up to 128 KB. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ. ಪ್ರತಿ ದಾಖಲೆಗೆ 128 KB ಮಿತಿ. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
+ onlineOnly:['Saved to Cloudflare D1. One file up to 1 MB per survey. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು ಫೈಲ್, ಗರಿಷ್ಠ 1 MB. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
 });
 let privateKey='',saving=false;
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
@@ -899,7 +924,7 @@ async function loadPrivate(b){
  if(!b.isConnected||(!privateKey&&!modal.open))return;
  privateKey=key;entries=records;currentId=null;query='';filter='any';imageCache.clear();draftArt=work=null;
  if(modal.open)modal.close();
- modal.replaceChildren();pickDay(indiaDate());
+ if(modal.contains($("toasts")))document.body.append($("toasts"));modal.replaceChildren();pickDay(indiaDate());
  }catch(e){toast(cloudError(e))}finally{b.disabled=false;saving=false}
 }
 async function storePrivate(list){
@@ -910,7 +935,7 @@ async function storePrivate(list){
  const record=changed[0]||removed[0];
  if(!record||changed.length>1||removed.length>1||record.sample)throw Error('bad');
  const payload=changed.length?{...record,version:record.version||0}:{id:record.id,version:record.version};
- if(new TextEncoder().encode(JSON.stringify(payload)).length>131072)throw Error('large');
+ if(new TextEncoder().encode(JSON.stringify(payload)).length>1500000)throw Error('large');
  const response=await cloudRequest(privateKey,changed.length?'PUT':'DELETE',payload);
  if(changed.length)record.version=response.version;
  entries=list;

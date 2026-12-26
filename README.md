@@ -1,6 +1,6 @@
 # Survey Diary · ಸರ್ವೆ ಡೈರಿ
 
-A field visit planner in English and Kannada. Choose a day, record the village and survey number, and draw or attach a field sketch. The planner groups visits by morning and afternoon using Indian Standard Time.
+A field visit planner in English and Kannada. Choose a day, record the village and survey number, and upload a JPG, PNG or PDF sketch. The planner groups visits by morning and afternoon using Indian Standard Time.
 
 ## Storage and scope
 
@@ -16,6 +16,6 @@ For local testing, run `python3 -m http.server 8080 --directory dist` and open [
 
 Use the production Pages D1 binding SURVEY_DB and the schema in schema.sql. Deploy dist including _worker.js and _routes.json. Run node test.mjs with Node 24 for the in-memory SQLite tests.
 
-Public mode remains browser-local. Private mode needs an internet connection. It saves each survey and small sketch as a single JSON record up to 128 KiB. It loads all records in pages of 32 at sign-in or refresh. Avoid large photos. This version does not have background offline sync, automatic exports or an independent backup system.
+Public mode remains browser-local. Private mode needs an internet connection. It saves each survey with one original attachment up to 1 MiB. It loads records with thumbnails in pages of 32, fetching originals on demand. Avoid large photos. This version does not have background offline sync, automatic exports or an independent backup system.
 
 Access is closed by default. A user generates a random key under Open private diary → Request access. They must store that key privately and give only the approval ID to a trusted administrator through a verified channel. An administrator grants access by inserting the approval ID as key_hash and a distinct, stable owner_id into diary_access. Never insert the raw key. Disable a lost key by setting enabled to 0 before granting a replacement with the same owner_id. Anyone with the raw key has access. No client records, private keys or approval IDs belong in this repository.

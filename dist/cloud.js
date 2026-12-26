@@ -8,10 +8,10 @@ Object.assign(copy,{
  keyHelp:['Save the private key in your password manager. Share only the approval ID with the administrator. Each new request generates a new key.','ಖಾಸಗಿ ಕೀಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ. ಅನುಮೋದನೆ ಐಡಿಯನ್ನು ಮಾತ್ರ ನಿರ್ವಾಹಕರಿಗೆ ನೀಡಿ. ಪ್ರತಿ ಹೊಸ ಕೋರಿಕೆಗೆ ಹೊಸ ಕೀ ಸಿಗುತ್ತದೆ.'],
  approval:['Approval ID','ಅನುಮೋದನೆ ಐಡಿ'],denied:['Access key missing or not approved.','ಪ್ರವೇಶ ಕೀ ಇಲ್ಲ ಅಥವಾ ಅನುಮೋದನೆ ಸಿಕ್ಕಿಲ್ಲ.'],
  unavailable:['Connection failed. Try again before closing.','ಸಂಪರ್ಕ ಸಾಧ್ಯವಾಗಿಲ್ಲ. ಮುಚ್ಚುವ ಮೊದಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
- large:['This visit exceeds 128 KB. Use a smaller sketch or remove the photo.','ಈ ದಾಖಲೆಯ ಗಾತ್ರ 128 KB ಮೀರಿದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ ಅಥವಾ ಫೋಟೋ ತೆಗೆದುಹಾಕಿ.'],
+ large:['The file is too large.','ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ.'],
  conflict:['This record changed. Refresh the diary before editing again.','ದಾಖಲೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ತಿದ್ದುವ ಮೊದಲು ಮರುಲೋಡ್ ಮಾಡಿ.'],
  bad:['Check your visit details.','ಭೇಟಿಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'],
- onlineOnly:['Saved to Cloudflare D1. Use small sketches. Each record can be up to 128 KB. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ. ಪ್ರತಿ ದಾಖಲೆಗೆ 128 KB ಮಿತಿ. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
+ onlineOnly:['Saved to Cloudflare D1. One file up to 1 MB per survey. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು ಫೈಲ್, ಗರಿಷ್ಠ 1 MB. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
 });
 let privateKey='',saving=false;
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
@@ -43,7 +43,7 @@ async function loadPrivate(b){
  if(!b.isConnected||(!privateKey&&!modal.open))return;
  privateKey=key;entries=records;currentId=null;query='';filter='any';imageCache.clear();draftArt=work=null;
  if(modal.open)modal.close();
- modal.replaceChildren();pickDay(indiaDate());
+ if(modal.contains($("toasts")))document.body.append($("toasts"));modal.replaceChildren();pickDay(indiaDate());
  }catch(e){toast(cloudError(e))}finally{b.disabled=false;saving=false}
 }
 async function storePrivate(list){
@@ -54,7 +54,7 @@ async function storePrivate(list){
  const record=changed[0]||removed[0];
  if(!record||changed.length>1||removed.length>1||record.sample)throw Error('bad');
  const payload=changed.length?{...record,version:record.version||0}:{id:record.id,version:record.version};
- if(new TextEncoder().encode(JSON.stringify(payload)).length>131072)throw Error('large');
+ if(new TextEncoder().encode(JSON.stringify(payload)).length>1500000)throw Error('large');
  const response=await cloudRequest(privateKey,changed.length?'PUT':'DELETE',payload);
  if(changed.length)record.version=response.version;
  entries=list;

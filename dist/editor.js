@@ -35,7 +35,7 @@ function editor(s){
  }
 }
 function updateDraft(){
- $('draft').innerHTML=`<button class="draftButton" type="button" data-a="draftSketch">${draftArt?'<canvas class="gridpaper" width="450" height="300" id="draftImage"></canvas>':ic('sketch')}${t(draftArt?'editSketch':'newSketch')}</button>`;
+ $('draft').innerHTML=`<button class="draftButton" type="button" data-a="draftSketch">${draftArt?'<canvas class="gridpaper" width="450" height="300" id="draftImage"></canvas>':ic('upload')}${t(draftArt?'editSketch':'newSketch')}</button>`;
  if(draftArt)paint($('draftImage'),draftArt)
 }
 const inks={black:'#1d3654',blue:'#135ddc',red:'#cd483b',green:'#168066'};
@@ -72,6 +72,7 @@ function paint(canvas,art,grid=false){
  for(let i=0;i<=900;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.moveTo(0,i);ctx.lineTo(900,i);ctx.stroke()}
  }
  if(!art)return;
+ if(art.kind==='pdf'){ctx.fillStyle='#b43b39';ctx.font='bold 140px sans-serif';ctx.textAlign='center';ctx.fillText('PDF',450,350);return}
  if(art.photo){
  let pic=imageCache.get(art.photo);
  if(!pic){pic=new Image();pic.src=art.photo;if(imageCache.size>25)imageCache.clear();imageCache.set(art.photo,pic)}
@@ -85,64 +86,79 @@ function paint(canvas,art,grid=false){
  }
 }
 async function getArt(art){
+ if(art?.kind){
+ try{
+ const src=await original(art);
+ const data=await (await fetch(src)).blob();
+ downloadFile(data,art.name.replace(/[\/]/g,'_'));
+ }catch{toast('unavailable')}
+ return;
+ }
  if(art?.photo){const im=imageCache.get(art.photo)||new Image();if(!im.src)im.src=art.photo;await im.decode();imageCache.set(art.photo,im)}
  const c=document.createElement('canvas');c.width=1800;c.height=1200;paint(c,art,true);
  c.toBlob(blob=>downloadFile(blob,'Sketch-'+(get(currentId)?.date||day)+'.png'));
 }
-let work,mode,ink,undos,redos,fromForm,capture;
-const hasArt=()=>Boolean(work.photo||work.plot||work.lines.length);
-function redraw(){
- paint($('drawArea'),work);
- over.querySelector('[data-a="undo"]').disabled=!undos.length;
- over.querySelector('[data-a="redo"]').disabled=!redos.length;
- over.querySelector('[data-a="clear"]').disabled=!hasArt();
- over.querySelector('[data-a="getWork"]').disabled=!hasArt();
- over.querySelectorAll('[data-ink],[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ink===ink||b.dataset.tool===mode));
- $('attachLabel').textContent=t(work.photo?'replace':'attach');
+let work=null,fromForm=false;
+async function original(art){
+ if(art.file)return art.file;
+ const rec=get(currentId);
+ const r=await fetch('/api/surveys?file='+encodeURIComponent(rec.id)+'&v='+rec.version,{headers:{Authorization:'Bearer '+privateKey},cache:'no-store',redirect:'error'});
+ if(!r.ok)throw Error();
+ return (await r.json()).file
 }
-function checkpoint(){undos.push({...work,lines:[...work.lines]});if(undos.length>80)undos.shift();redos=[]}
-function sketchPad(art,isDraft){
- fromForm=isDraft;work=art?structuredClone(art):{lines:[]};mode='draw';ink='black';undos=[];redos=[];capture=null;
- show(over,topbar('art','back')+`<div class="inner">
- <div class="toolsRow"><div>${ib('draw','draw','edit','data-tool="draw"')}${ib('line','line','line','data-tool="line"')}</div>
- <div>${Object.keys(inks).map(k=>`<button class="ink" data-a="ink" data-ink="${k}" aria-label="${t(k)}" style="--ink:${inks[k]}"></button>`).join('')}</div>
- <div>${ib('undo','undo')}${ib('redo','redo')}${ib('clear','clear','remove')}</div></div>
- <canvas class="gridpaper" width="1800" height="1200" id="drawArea" aria-label="${t('art')}"></canvas>
- <div class="photoControls"><button data-a="photo" class="link">${ic('photo')}<span id="attachLabel"></span></button><input type="file" id="photoPicker" hidden accept="image/*">${ib('getWork','getArt','download')}</div><p>${t('tip')}</p>
- </div><footer>${btn('back','cancel','','outline')}${btn('saveArt',isDraft?'use':'saveArt','check','primary')}</footer>`,'pad');
- redraw();
- const area=$('drawArea');
- function pt(e){const r=area.getBoundingClientRect();return [Math.round(900*(e.clientX-r.left)/r.width),Math.round(600*(e.clientY-r.top)/r.height)]}
- area.onpointerdown=e=>{if(capture!==null||e.button!==0)return;e.preventDefault();area.setPointerCapture(e.pointerId);capture=e.pointerId;checkpoint();work.lines.push({ink,p:[pt(e)]});redraw()};
- area.onpointermove=e=>{if(e.pointerId!==capture)return;const line=work.lines.at(-1);const point=pt(e);if(mode==='line')line.p[1]=point;else line.p.push(point);paint(area,work)};
- area.onpointerup=e=>{if(e.pointerId===capture){area.onpointermove(e);capture=null;redraw()}};
- area.onlostpointercapture=e=>{if(e.pointerId===capture)capture=null};
- $('photoPicker').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value='';
- const button=over.querySelector('[data-a="saveArt"]');button.disabled=true;
- try{
- if(f.size>20*1024*1024)throw Error();
- const url=URL.createObjectURL(f);const img=new Image();
- try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
- if(!area.isConnected||!over.open)return;
- const c=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;
- const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
- checkpoint();work={photo:c.toDataURL('image/jpeg',.87),lines:[]};redraw()
- }catch{toast('imageErr')}finally{button.disabled=false}
- };
+function openUpload(art,draft){
+ work=art;fromForm=draft;
+ show(over,topbar('art','back')+'<div class="inner"><div id="fileView"></div><input type="file" hidden id="uploadInput" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf"><p id="uploadNote">'+t('tip')+'</p></div><footer>'+btn('back','cancel','','outline')+btn('applyFile',draft?'use':'saveArt','check','primary')+'</footer>','uploadDialog');
+ $('uploadInput').onchange=readUpload;
+ fileView(false)
 }
-async function sketchAction(a,b){
- if(a==='photo')return $('photoPicker').click();
- if(a==='getWork')return getArt(work);
- if(a==='saveArt'){
- const art=hasArt()?work:null;
- if(fromForm){draftArt=art;updateDraft();over.close();return}
- return writeList(entries.map(s=>s.id===currentId?{...s,art}:s),'saved')
+function fileView(changed){
+ const area=$('fileView');
+ const apply=over.querySelector('[data-a=applyFile]');
+ apply.disabled=!changed;
+ area.innerHTML=work?'<div class="previewFile"></div><h3>'+esc(work.name||t('art'))+'</h3><div class="fileControls">'+btn('pickFile','replace','upload','outline')+ib('getFile','getArt','download')+ib('removeFile','removeFile','remove')+'</div>':(changed?'<p>'+t('removed')+'</p>':'')+btn('pickFile','choose','upload','draftButton');
+ if(!work)return;
+ const display=area.querySelector('.previewFile');
+ if(work.kind==='pdf'){display.textContent='PDF · '+Math.ceil(work.bytes/1024)+' KB';return}
+ if(work.kind){
+ const art=work;
+ const img=new Image();img.alt=t('art');img.src=art.photo;display.append(img);
+ original(art).then(src=>{if(img.isConnected)img.src=src}).catch(()=>toast('unavailable'));
+ }else{
+ const c=document.createElement('canvas');c.width=1500;c.height=1000;display.append(c);paint(c,work)
  }
- if(a==='clear'){checkpoint();work={lines:[]}}
- if(a==='undo'&&undos.length){redos.push(work);work=undos.pop()}
- if(a==='redo'&&redos.length){undos.push(work);work=redos.pop()}
- if(a==='ink')ink=b.dataset.ink;
- if(a==='draw'||a==='line')mode=a;
- redraw();
+}
+async function readUpload(event){
+ const input=event.target,file=input.files[0];if(!file)return;
+ input.value='';
+ const note=$('uploadNote');
+ if(file.size>1048576){note.textContent=t('fileLimit');return}
+ const apply=over.querySelector('[data-a=applyFile]'),before=apply.disabled;
+ apply.disabled=true;
+ $('fileView').querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+ const src=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(file)});
+ const payload=src.slice(src.indexOf(',')+1);
+ const kind=payload.startsWith('JVBERi0')?'pdf':payload.startsWith('/9j/')?'jpeg':payload.startsWith('iVBORw0KGgo')?'png':'';
+ if(!kind||!file.name.toLowerCase().match(kind==='jpeg'?/\.jpe?g$/:kind==='png'?/\.png$/:/\.pdf$/))throw Error();
+ const art={kind,name:file.name.slice(-200),bytes:file.size,file:'data:'+(kind==='pdf'?'application/pdf':'image/'+kind)+';base64,'+payload,lines:[]};
+ if(kind!=='pdf'){
+ const im=new Image();im.src=art.file;await im.decode();
+ const c=document.createElement('canvas'),ratio=Math.min(1,400/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*ratio));c.height=Math.max(1,Math.round(im.height*ratio));
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);
+ art.photo=c.toDataURL('image/jpeg',.7);
+ }
+ if(!over.open||!input.isConnected)return;
+ work=art;note.textContent=t('tip');fileView(true)
+ }catch{if(input.isConnected){fileView(!before);note.textContent=t('imageErr')}}
+}
+async function uploadAction(a,b){
+ if(a==='pickFile')return $('uploadInput').click();
+ if(a==='getFile')return getArt(work);
+ if(a==='removeFile'){work=null;return fileView(true)}
+ if(a==='applyFile'){
+ if(fromForm){draftArt=work;updateDraft();over.close();return}
+ b.disabled=true;
+ await writeList(entries.map(s=>s.id===currentId?{...s,art:work}:s),'saved');b.disabled=false
+ }
 }

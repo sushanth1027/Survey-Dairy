@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const icons={
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/>',
  diary:'<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7 2v5m10-5v5M3 10h18M7.5 14h3m-3 4h6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7 2v5m10-5v5M3 10h18m-13 4h.3m3.6 0h.3m3.6 0h.3M8 18h.3m3.6 0h.3"/>',
  all:'<path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M2 10h20"/>',
@@ -31,7 +32,7 @@ const icons={
 const ic=(name,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const copy={
  share:['Share the prototype','ಮಾದರಿ ಹಂಚಿಕೊಳ್ಳಿ'],demoText:['Send this HTML file to try the diary in a browser. It includes only the original sample visits. Your saved entries and edits stay here.','ಡೈರಿಯನ್ನು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಲು ಈ HTML ಫೈಲ್ ಕಳುಹಿಸಿ. ಇದರಲ್ಲಿ ಮೂಲ ಮಾದರಿ ಭೇಟಿಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ನೀವು ಉಳಿಸಿದ ವಿವರಗಳು ಮತ್ತು ಬದಲಾವಣೆಗಳು ಇಲ್ಲಿಯೇ ಇರುತ್ತವೆ.'],sendDemo:['Download demo','ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
- brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketchbook','ರೇಖಾಚಿತ್ರಗಳು'],
+ brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketch files','ರೇಖಾಚಿತ್ರಗಳು'],
  settings:['Diary settings','ಡೈರಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು'], title:['Today’s schedule','ಇಂದಿನ ವೇಳಾಪಟ್ಟಿ'],schedule:['Survey schedule','ಸರ್ವೆ ವೇಳಾಪಟ್ಟಿ'],today:['Today','ಇಂದು'],tomorrow:['Tomorrow’s schedule','ನಾಳೆಯ ವೇಳಾಪಟ್ಟಿ'],
  add:['Add survey','ಸರ್ವೆ ಸೇರಿಸಿ'],am:['Morning','ಬೆಳಿಗ್ಗೆ'],pm:['Afternoon','ಮಧ್ಯಾಹ್ನ'], done:['Completed','ಪೂರ್ಣಗೊಂಡಿದೆ'],pending:['Scheduled','ನಿಗದಿಯಾಗಿದೆ'],
  progress:['Daily progress','ದಿನದ ಪ್ರಗತಿ'],total:['Total surveys','ಒಟ್ಟು ಸರ್ವೆಗಳು'],few:['surveys','ಸರ್ವೆಗಳು'],one:['survey','ಸರ್ವೆ'],left:['Remaining','ಬಾಕಿ'], number:['Sy. No.','ಸ. ನಂ.'],
@@ -43,10 +44,9 @@ const copy={
  date:['Date','ದಿನಾಂಕ'],time:['Visit time','ಭೇಟಿಯ ಸಮಯ'],village:['Village / place','ಗ್ರಾಮ / ಸ್ಥಳ'],applicant:['Applicant name','ಅರ್ಜಿದಾರರ ಹೆಸರು'],sy:['Survey number','ಸರ್ವೆ ಸಂಖ್ಯೆ'],purpose:['Survey type','ಸರ್ವೆ ವಿಧ'],
  contact:['Phone number','ಫೋನ್ ಸಂಖ್ಯೆ'],landmark:['Landmark / directions','ಹತ್ತಿರದ ಗುರುತು / ದಾರಿ'],notes:['Field notes','ಕ್ಷೇತ್ರ ಟಿಪ್ಪಣಿಗಳು'],status:['Status','ಸ್ಥಿತಿ'],noteHint:['Measurements, boundary details, reminders…','ಅಳತೆ, ಗಡಿ ವಿವರಗಳು, ಜ್ಞಾಪನೆಗಳು…'],
  boundary:['Boundary survey','ಗಡಿ ಗುರುತಿಸುವಿಕೆ'],division:['Subdivision','ಪೋಡಿ'],measure:['Land measurement','ಜಮೀನು ಅಳತೆ'],verification:['Site inspection','ಸ್ಥಳ ಪರಿಶೀಲನೆ'],other:['Other','ಇತರೆ'],
- complete:['Mark completed','ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಿ'],reopen:['Mark as scheduled','ನಿಗದಿಯಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ'],newSketch:['Add sketch','ರೇಖಾಚಿತ್ರ ಸೇರಿಸಿ'],editSketch:['Edit sketch','ರೇಖಾಚಿತ್ರ ತಿದ್ದಿ'],art:['Field sketch','ಸರ್ವೆ ರೇಖಾಚಿತ್ರ'],
- draw:['Draw','ಬರೆಯಿರಿ'],line:['Straight line','ಸರಳ ರೇಖೆ'],clear:['Clear','ತೆರವುಗೊಳಿಸಿ'],undo:['Undo','ಹಿಂದಕ್ಕೆ'],redo:['Redo','ಮುಂದಕ್ಕೆ'],attach:['Add photo','ಫೋಟೋ ಸೇರಿಸಿ'],replace:['Replace photo','ಫೋಟೋ ಬದಲಿಸಿ'],use:['Use sketch','ರೇಖಾಚಿತ್ರ ಬಳಸಿ'],saveArt:['Save sketch','ರೇಖಾಚಿತ್ರ ಉಳಿಸಿ'],
- imageErr:['Choose a readable photo under 20 MB.','20 MB ಗಿಂತ ಚಿಕ್ಕದಾದ ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.'],ink:['Ink colour','ಶಾಯಿಯ ಬಣ್ಣ'],black:['Blue-black','ಕಡು ನೀಲಿ'],blue:['Blue','ನೀಲಿ'],red:['Red','ಕೆಂಪು'],green:['Green','ಹಸಿರು'],
- tip:['Draw with a finger or mouse, or add a photo from your diary.','ಬೆರಳು ಅಥವಾ ಮೌಸ್ ಬಳಸಿ ಬರೆಯಿರಿ ಅಥವಾ ಡೈರಿಯ ಫೋಟೋ ಸೇರಿಸಿ.'],getArt:['Download sketch','ರೇಖಾಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
+ complete:['Mark completed','ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಿ'],reopen:['Mark as scheduled','ನಿಗದಿಯಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ'],newSketch:['Upload sketch','ಅಪ್‌ಲೋಡ್'],editSketch:['View sketch','ಚಿತ್ರ ವೀಕ್ಷಿಸಿ'],art:['Survey sketch','ಸರ್ವೆ ರೇಖಾಚಿತ್ರ'],
+ choose:['Choose file','ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ'],replace:['Replace file','ಫೈಲ್ ಬದಲಿಸಿ'],removeFile:['Remove file','ಫೈಲ್ ತೆಗೆದುಹಾಕಿ'],use:['Attach file','ಫೈಲ್ ಸೇರಿಸಿ'],saveArt:['Save changes','ಬದಲಾವಣೆ ಉಳಿಸಿ'],
+ imageErr:['Select a valid JPG, PNG or PDF file.','ಸರಿಯಾದ JPG, PNG ಅಥವಾ PDF ಆಯ್ಕೆಮಾಡಿ.'],fileLimit:['The file must be 1 MB or smaller.','ಫೈಲ್ ಗಾತ್ರ 1 MB ಅಥವಾ ಕಡಿಮೆ ಇರಬೇಕು.'],tip:['One JPG, PNG or PDF per survey, up to 1 MB.','ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು JPG, PNG ಅಥವಾ PDF ಫೈಲ್, ಗರಿಷ್ಠ 1 MB.'],getArt:['Download sketch','ರೇಖಾಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],removed:['Save to remove this attachment.','ಫೈಲ್ ತೆಗೆದುಹಾಕಲು ಉಳಿಸಿ.'],
  device:['Storage on this device','ಈ ಸಾಧನದಲ್ಲಿ ಸಂಗ್ರಹಣೆ'],storage:['Entries and sketches are saved in this browser only. Clearing site data removes them. Use sample details while testing.','ವಿವರಗಳು ಮತ್ತು ರೇಖಾಚಿತ್ರಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ. ಸೈಟ್ ಡೇಟಾ ತೆರವುಗೊಳಿಸಿದರೆ ಅವು ಅಳಿದುಹೋಗುತ್ತವೆ. ಪರೀಕ್ಷೆಗೆ ಮಾದರಿ ವಿವರಗಳನ್ನು ಬಳಸಿ.'],
  sample:['Sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳು'],removeSample:['Remove sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ'],loadSample:['Load sample surveys','ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ಸೇರಿಸಿ'],sampleHint:['Remove the example visits to start your own diary. Surveys you add will stay.','ನಿಮ್ಮ ಡೈರಿ ಆರಂಭಿಸಲು ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ. ನೀವು ಸೇರಿಸಿದ ಸರ್ವೆಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.'],
  removeConfirm:['Remove all sample surveys, including edits you made to them?','ನೀವು ಬದಲಾವಣೆ ಮಾಡಿದ ಮಾದರಿ ಸರ್ವೆಗಳೂ ಸೇರಿದಂತೆ ಎಲ್ಲಾ ಮಾದರಿ ಸರ್ವೆಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?'],

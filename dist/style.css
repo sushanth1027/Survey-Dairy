@@ -421,3 +421,12 @@ html:lang(kn) .ring span{font-size:.72rem}
 #approval summary{cursor:pointer;color:#ad3b33}
 #keyinput,#approval input{margin:6px 0 15px;font-family:monospace}
 @media(max-width:620px){.storageBanner{font-size:.82rem;gap:6px}.storageBanner .link{max-width:48%}}
+.uploadDialog{width:min(680px,95vw)}
+.uploadDialog .draftButton{min-height:122px;flex-direction:column}
+.previewFile{background:#f5f8fc;text-align:center;border:1px solid #dae4ed;border-radius:12px;max-height:50vh;overflow:auto;font-weight:700;color:#a33736;padding:12px}
+.previewFile img{display:block;max-width:100%;margin:auto;cursor:zoom-in}
+.previewFile img:active{max-width:none}
+#fileView h3{margin:15px 0 10px;overflow-wrap:anywhere}
+.fileControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fileControls button:last-child{margin-left:auto;color:#b53138}
+#uploadNote{margin-top:12px;font-size:.92rem}
