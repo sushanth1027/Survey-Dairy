@@ -1063,14 +1063,7 @@ body .visit .cardActions .quickAction{padding-inline:4px}
 .weekDays button.isToday,.weekDays button.isToday:not(.selected),.calGrid button.current{outline:2px solid #d8b46b;outline-offset:-2px;border-radius:16px}
 .weekDays button[data-state=done] i.hasVisits,.calGrid button.has[data-state=done]:after{background:#46b27a}
 .weekDays button[data-state=both] i.hasVisits,.calGrid button.has[data-state=both]:after{background:#46b27a;translate:-4px;box-shadow:8px 0 #e3b04d}
-.weatherBand,.viewHead,.viewActions,.viewZoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.weatherBand{justify-content:space-between;background:linear-gradient(125deg,var(--surface),var(--sky));border-radius:17px;padding:14px 18px;margin-top:14px;box-shadow:var(--shadow)}
-.weatherCopy{flex:1 1 230px}
-.weatherCopy strong{font-size:.99rem}
-.weatherCopy svg{color:#be9343;margin-right:5px;animation:fieldSun 4s ease-in-out 2}
-@keyframes fieldSun{50%{transform:rotate(35deg)}}
-.weatherCopy p{font-size:.82rem;margin-top:4px}
-.rainAlert{font-weight:700;color:var(--ink)}
+.viewHead,.viewActions,.viewZoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 dialog.fieldViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100vh;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:var(--surface)}
 .viewHead,.viewActions{padding:10px 16px;justify-content:space-between}
 .viewHead strong{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1084,15 +1077,11 @@ dialog.fieldViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto
  .timeline{padding-inline-start:12px}
  .timeline:before{left:3px}
  .timeline .visit:before{left:-13px;width:8px;height:8px}
- .weatherBand{padding:13px}
  .viewActions{gap:5px;padding:8px}
  .viewActions button{font-size:.82rem;padding-inline:9px}
 }
 @media(prefers-reduced-motion:reduce){.statGrid .statTile:hover{translate:none;rotate:none}}
-@media print{#forecast,.fieldWelcome,.fieldSuccess,.timeline:before,.timeline .visit:before{display:none}}
-.weatherCopy .drops{animation:fieldDrops 1s ease-in 4}
-@keyframes fieldDrops{from{translate:1px -2px}to{translate:-1px 2px;opacity:.25}}
-.weatherBand{margin-bottom:15px}
+@media print{.fieldWelcome,.fieldSuccess,.timeline:before,.timeline .visit:before{display:none}}
 @media(max-width:480px){.viewZoom{flex-basis:100%;justify-content:center}.viewActions{gap:7px}}
 
 .toolRow{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
@@ -1117,9 +1106,6 @@ button.fieldMint,.fieldPanel a.quickAction,.moveLine{background:#def0e5;color:#1
 .mapMenu{display:flex;align-items:center;gap:7px;white-space:normal}
 .mapCount{margin-left:auto}
 .statGrid.visitStats{grid-template-columns:repeat(4,minmax(0,1fr))}
-.mapTile{background:none;padding:0;text-align:left;color:inherit;display:grid;white-space:normal}
-.mapTile .statTile{border:1px solid #e8a44b}
-.mapTile .statTile span{white-space:normal}
 @media(max-width:1150px){.statGrid.visitStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.pulseMap{animation:mapPop .65s ease-out 2}}
 @keyframes mapPop{50%{transform:scale(1.13);box-shadow:0 0 0 5px #ed942633}}
@@ -1137,3 +1123,14 @@ body:has(#cloudLogin) #head{display:none!important}
 #cloudLogin .rememberBox input{display:inline-block;width:19px;min-height:19px;height:19px;margin:6px 0;accent-color:#18684e}
 #signinError{color:#bf4e27}
 #passForm{display:grid;gap:15px}#passForm input{width:100%;min-height:46px;margin-top:7px}#passForm p{margin:0;line-height:1.5}
+.visitStats>.statTile{width:100%;height:auto;justify-self:stretch;align-self:stretch;box-sizing:border-box;min-width:0}
+.visitStats>button.statTile.mapTile{display:flex;justify-content:flex-start;text-align:start;border-color:#e8a44b;font:inherit;white-space:normal;color:inherit}
+.visitStats>.statTile span{white-space:normal;line-height:1.45}
+.mapPicker{padding:16px;margin-bottom:18px}
+.mapPicker summary{cursor:pointer;font-weight:700;line-height:1.6}
+.mapPicker .search{margin:14px 0;width:100%}
+#mapOptions{max-height:52vh;overflow:auto}
+#mapOptions article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#mapOptions p{margin:4px 0}
+button.markExisting{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#763707;background:#ffebc8;border:1px solid #eec68a;border-radius:12px;min-height:44px;white-space:normal;padding:8px 12px;font-size:.85rem;font-weight:700}
+.visitBody>.markExisting{grid-column:1/-1;grid-row:3;justify-self:start;margin:6px 0}

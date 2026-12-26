@@ -61,7 +61,10 @@ function weekStrip(){
  const start=shift(day,-((parseDay(day).getUTCDay()+6)%7));
  return `<div class="weekStrip"><button class="icon" data-a="weekPrev" aria-label="${t('weekPrev')}">${ic('prev',18)}</button><div class="weekDays">${Array.from({length:7},(_,i)=>{const k=shift(start,i),n=entries.filter(s=>s.date===k).length;return `<button data-a="day" data-day="${k}" ${dayMarks(k)} aria-pressed="${k===day}" class="${k===day?'selected':''} ${k===indiaDate()?'isToday':''}"><span>${fmtDate(k,{weekday:'short'})}</span><b>${+k.slice(-2)}</b><i class="${n?'hasVisits':''}"></i></button>`}).join('')}</div><button class="icon" data-a="weekNext" aria-label="${t('weekNext')}">${ic('next',18)}</button></div>`
 }
-function statTile(label,value,icon,color){return `<div class="statTile"><div class="statIcon ${color}">${ic(icon,22)}</div><div><span>${t(label)}</span><b>${value}</b></div></div>`}
+function statTile(label,value,icon,color){
+ const interactive=label==='nakshe',tag=interactive?'button':'div';
+ return `<${tag} class="statTile${interactive?' mapTile':''}"${interactive?' type="button" data-a="nakshe"':''}><div class="statIcon ${color}">${ic(icon,22)}</div><div><span>${t(label)}</span><b>${value}</b></div></${tag}>`
+}
 function planner(){
  const list=sorted(entries.filter(s=>s.date===day)),n=list.length,done=list.filter(s=>s.done).length,pending=list.filter(needsVisit),next=pending.find(s=>day!==indiaDate()||s.time>=istClock())||pending[0],percent=n?Math.round(done*100/n):0;
  const monthEntries=entries.filter(s=>s.date.slice(0,7)===day.slice(0,7));
@@ -69,9 +72,9 @@ function planner(){
  <section class="hero ${timeTheme()} ${motionPaused?'motionPaused':''}"><div class="heroLandscape"></div><div class="heroFog" aria-hidden="true"></div><div class="surveyEffects" aria-hidden="true"><div class="scanField"><span class="scanLine"></span><i></i><i></i><i></i><i></i></div><span class="surveyBeam"></span><span class="surveyOrbit"></span></div><button type="button" data-a="motion" class="motionControl" aria-label="${t(motionPaused?'playMotion':'pauseMotion')}" title="${t(motionPaused?'playMotion':'pauseMotion')}" aria-pressed="${motionPaused}">${ic(motionPaused?'play':'pause',17)}</button><div class="heroText"><span class="heroLabel">${ic('pin',16)}${t('fieldDiary')}</span><h2>${title()}</h2>
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
  <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t(done===n?'allDone':'fieldDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
- <div class="statGrid visitStats">${statTile('total',n,'plot','gold')}${statTile('surveyDue',pending.length,'time','amber')}<button class="mapTile" data-a="nakshe">${statTile('nakshe',list.filter(needsMap).length,'sketch','amber')}</button>${statTile('done',done,'done','green')}</div>
+ <div class="statGrid visitStats">${statTile('total',n,'plot','gold')}${statTile('surveyDue',pending.length,'time','amber')}${statTile('nakshe',list.filter(needsMap).length,'sketch','amber')}${statTile('done',done,'done','green')}</div>
  ${entries.some(needsMap)?'<div class="toolRow"><button data-a="nakshe" class="amberMap">'+t('nakshe')+' · '+t('allDates')+' <b class="mapCount">'+entries.filter(needsMap).length+'</b></button></div>':''}
- ${fieldTools(next,pending)}<div id="forecast"></div><div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
+ ${fieldTools(next,pending)}<div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
  const group=list.filter(s=>(s.time<'12:00')===(!i));
  return group.length?`<div class="period timeline"><div class="groupTitle ${k}">${ic(k,24)}<h2>${t(k)}</h2><span class="count">${group.length}</span><i></i></div>
  ${group.map(s=>card(s,s===next)).join('')}</div>`:''}).join('')}</section>
@@ -84,6 +87,7 @@ function card(s,isNext=false){
  return `<article class="visit ${s.done?'finished':''} ${isNext?'nextVisit':''}" data-id="${esc(s.id)}"><div class="visitTime"><b>${h}</b><span>${amp}</span><i></i></div><div class="visitBody"><button class="cardMain" data-a="detail"><span class="visitContent">${isNext?`<span class="nextLabel">${t('upcoming')}</span>`:''}<span class="rowTitle"><b>${esc(activeField(s,'village'))}</b>${status(s)}</span>
  <span class="meta">${info('user',name)}${info('plot',s.sy?t('number')+' '+s.sy:'')}</span>
  <span class="meta purpose">${info('sketch',t(s.purpose))}</span></span></button>
+ ${page==='all'&&!needsMap(s)?btn('markMap','markMap','sketch','markExisting'):''}
  <div class="cardActions">${callAction(s)}${mapAction(s)}${btn('moveVisit','reschedule','cal','quickAction')}${!s.done?btn('toggle',needsMap(s)?'finishMap':'completeShort','check','quickAction finishAction'):''}</div></div>
  <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}" >${s.art?artCanvas(s):ic('upload',22)+'<span>'+t('newSketch')+'</span>'}</button>
  ${ib('menu','more','more')}</article>`;
@@ -140,7 +144,7 @@ function detail(s){
  thumbs()
 }
 function menu(s){
- currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':needsMap(s)?'finishMap':'measureAction',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
+ currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${!needsMap(s)?btn('markMap','markMap','sketch'):''}${btn('toggle',s.done?'reopen':needsMap(s)?'finishMap':'measureAction',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
 }
 function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
@@ -154,7 +158,7 @@ function settings(){
  const has=entries.some(s=>s.sample);
  show(modal,topbar('settings')+`<div class="inner"><h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}${demoMode?`<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}`:''}${demoMode?'':`<details class="syncOptions"><summary>${t('optionalSync')}</summary><p>${t('syncHint')}</p>${btn('private','enter','lock','outline')}</details>`}</div>`,'small');
 }
-document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
+document.addEventListener('input',e=>{if(e.target.id==='mapSearch')$('mapOptions').innerHTML=existingOptions(e.target.value);if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){filter=e.target.value;results()}if(e.target.id==='jump'&&e.target.value)pickDay(e.target.value)});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
@@ -202,6 +206,12 @@ document.addEventListener('click',async e=>{
  if(a==='detail')return detail(s);
  if(a==='menu')return menu(s);
  if(a==='edit')return editor(s);
+ if(a==='markMap'&&s&&!needsMap(s)){
+  b.disabled=true;
+  try{await writeList(entries.map(x=>x.id===id?{...x,done:false,measuredOn:x.measuredOn||indiaDate()}:x),'saved')}
+  finally{b.disabled=false}
+  return
+ }
  if(a==='attachMap'){currentId=id;return openUpload(s.art,false)}
  if(a==='toggle'&&needsVisit(s))return measureChoice(s);
  if(['toggle','measureOnly','bothDone'].includes(a)){

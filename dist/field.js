@@ -37,7 +37,7 @@ function enhanceField(){
    }
   },{passive:false});
  }
- const host=$('forecast');if(host)paintWeather();
+
  const values=[...document.querySelectorAll('.statTile b,.heroRing b')];
  const key=[page,day,month,...values.map(b=>b.textContent)].join('/');
  if(key===lastStats)return;
@@ -71,56 +71,6 @@ function celebrateVisit(){
   burst.append(flake);
  }
  document.body.append(burst);setTimeout(()=>burst.remove(),1250);
-}
-
-// Only an explicit request accesses the device location. Keep the response in memory.
-icons.fieldCloud='<path d="M7 18h11a4 4 0 0 0 0-8A6 6 0 0 0 6.4 9 4.5 4.5 0 0 0 7 18Z"/>';
-icons.fieldRain='<path d="M5 15a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 2 7"/><path class="drops" d="m9 14-2 5m7-5-2 5m6-3-2 5"/>';
-let fieldWeather=null,weatherBusy=false,weatherFailed=false;
-function paintWeather(){
- const host=$('forecast');if(!host)return;
- const tr=fieldText,w=fieldWeather;
- const action=weatherBusy?tr('Checking…','ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…'):w?t('refresh'):tr('Use my location','ನನ್ನ ಸ್ಥಳ ಬಳಸಿ');
- host.innerHTML=`<section class="weatherBand"><div class="weatherCopy"><strong>${ic('pm',20)} ${tr('Field weather','ಸ್ಥಳೀಯ ಹವಾಮಾನ')}</strong><p role="status"></p></div><button class="outline" ${weatherBusy?'disabled':''}>${action}</button></section>`;
- host.querySelector('button').onclick=loadWeather;
- const line=host.querySelector('p');
- if(weatherFailed)line.textContent=tr('Weather unavailable. Check location access and connection. ','ಹವಾಮಾನ ಲಭ್ಯವಿಲ್ಲ. ಸ್ಥಳದ ಅನುಮತಿ ಮತ್ತು ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ. ');
- if(!w){
-  line.append(tr('Sends approximate coordinates to Open-Meteo.','ಅಂದಾಜು ಸ್ಥಳವನ್ನು Open-Meteo ಗೆ ಕಳುಹಿಸುತ್ತದೆ.'));
-  return;
- }
- const c=w.current;
- const first=w.hourly.time.indexOf(c.time.slice(0,13)+':00')+1;
- const rain=first?w.hourly.precipitation_probability.slice(first,first+3).filter(Number.isFinite):[];
- const peak=rain.length?Math.max(...rain):null;
- const code=c.weather_code;
- const condition=code===0?tr('Clear','ನಿರ್ಮಲ'):code<=3?tr('Cloudy','ಮೋಡ'):code<=48?tr('Fog','ಮಂಜು'):code>=95?tr('Thunderstorms','ಗುಡುಗು ಮಳೆ'):code>=71&&code<=77||code>=85?tr('Snow','ಹಿಮ'):tr('Rain','ಮಳೆ');
- const title=host.querySelector('strong');
- title.innerHTML=ic(code>48?'fieldRain':code>0?'fieldCloud':!c.is_day?'moon':'pm',20)+' '+tr('Local weather','ಸ್ಥಳೀಯ ಹವಾಮಾನ')+' · '+Math.round(c.temperature_2m)+'°C · '+condition;
- line.append(c.time.replace('T',' ')+' IST · '+Math.round(c.wind_speed_10m)+' km/h · ');
- if(peak!==null){
-  const note=document.createElement('span');
-  note.textContent=tr('Peak rain chance in next 3 hours','ಮುಂದಿನ 3 ಗಂಟೆಗಳಲ್ಲಿ ಗರಿಷ್ಠ ಮಳೆಯ ಸಾಧ್ಯತೆ')+' '+peak+'% · ';
-  if(peak>=60){note.className='rainAlert';note.prepend('⚠ ')}
-  line.append(note);
- }
- const source=document.createElement('a');source.href='https://open-meteo.com/';source.target='_blank';source.rel='noopener noreferrer';source.textContent='Open-Meteo';line.append(source);
-}
-async function loadWeather(){
- if(weatherBusy)return;
- weatherBusy=true;weatherFailed=false;paintWeather();
- const controller=new AbortController();let timeout;
- try{
-  const {coords}=await new Promise((ok,fail)=>navigator.geolocation.getCurrentPosition(ok,fail,{timeout:10000,maximumAge:600000}));
-  const query=new URLSearchParams({latitude:coords.latitude.toFixed(2),longitude:coords.longitude.toFixed(2),current:'temperature_2m,weather_code,wind_speed_10m,is_day',hourly:'precipitation_probability',forecast_days:2,timezone:'Asia/Kolkata'});
-  timeout=setTimeout(()=>controller.abort(),12000);
-  const r=await fetch('https://api.open-meteo.com/v1/forecast?'+query,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-  if(!r.ok)throw Error();
-  const w=await r.json();
-  if(!w.current?.time||![w.current.temperature_2m,w.current.weather_code,w.current.wind_speed_10m].every(Number.isFinite)||!Array.isArray(w.hourly?.time)||!Array.isArray(w.hourly.precipitation_probability))throw Error();
-  fieldWeather=w;
- }catch{weatherFailed=true}
- finally{clearTimeout(timeout);weatherBusy=false;paintWeather()}
 }
 
 function viewSketch(record){
@@ -303,13 +253,26 @@ function mapMenu(){
  const n=entries.filter(needsMap).length;
  return '<button data-a="nakshe" class="mapMenu '+(page==='nakshe'?'active':'')+'">'+ic('sketch',18)+t('nakshe')+'<b class="mapCount '+(n?'pulseMap':'')+'">'+n+'</b></button>'
 }
+Object.assign(copy,{
+ selectExisting:['Select an existing survey','ಈಗಿರುವ ಸರ್ವೆ ಆಯ್ಕೆಮಾಡಿ'],
+ markMap:['Mark Nakshe pending','ನಕ್ಷೆ ಬಾಕಿ ಎಂದು ಗುರುತಿಸಿ'],
+ noEligible:['No other surveys to select','ಆಯ್ಕೆ ಮಾಡಲು ಬೇರೆ ಸರ್ವೆಗಳಿಲ್ಲ']
+});
+function existingOptions(search=''){
+ const q=search.trim().toLowerCase();
+ const list=entries.filter(s=>!needsMap(s)&&[s.village,s.villageKn,s.applicant,s.applicantKn,s.sy,s.date].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time));
+ return list.map(s=>`<article data-id="${esc(s.id)}"><div><strong>${esc(activeField(s,'village'))}</strong><p>${esc([activeField(s,'applicant'),s.sy].filter(Boolean).join(' · '))}</p><small>${fmtDate(s.date)} · ${timeStr(s.time).join(' ')} · ${t(phase(s))}</small></div>${btn('markMap','markMap','sketch','markExisting')}</article>`).join('')||'<p>'+t(q?'noMatch':'noEligible')+'</p>'
+}
+function existingPicker(open){
+ return `<details class="panel mapPicker" ${open?'open':''}><summary>${t('selectExisting')}</summary><label class="search">${ic('search')}<input id="mapSearch" type="search" aria-label="${t('find')}" placeholder="${t('find')}"></label><div id="mapOptions">${existingOptions()}</div></details>`
+}
 function mapQueue(){
  const rows=entries.filter(needsMap).sort((a,b)=>a.measuredOn.localeCompare(b.measuredOn));
- return '<div class="archiveHead"><div><h1>'+t('nakshe')+' · '+rows.length+'</h1><p>'+t('allDates')+'</p></div></div><div class="mapQueue">'+(rows.length?rows.map(s=>{
+ return '<div class="archiveHead"><div><h1>'+t('nakshe')+' · '+rows.length+'</h1><p>'+t('allDates')+'</p></div></div>'+existingPicker(!rows.length)+'<div class="mapQueue">'+(rows.length?rows.map(s=>{
  const days=Math.max(0,Math.round((parseDay(indiaDate())-parseDay(s.measuredOn))/86400000));
  const age=lang?days+' ದಿನ ಬಾಕಿ':days===0?'Measured today':days+' day'+(days===1?'':'s')+' pending';
  return '<article class="panel mapJob" data-id="'+esc(s.id)+'"><span class="mapAge '+(days>7?'late':days>3?'soon':'')+'">'+age+'</span><button class="mapTitle" data-a="detail">'+esc(activeField(s,'village'))+' ↗</button><p>'+esc([activeField(s,'applicant'),s.sy?t('number')+' '+s.sy:''].filter(Boolean).join(' · '))+'</p><p>'+t('measured')+' · '+fmtDate(s.measuredOn)+'</p><div class="toolRow">'+(s.art?btn('quickSketch','editSketch','sketch','outline'):'')+btn('attachMap','attachMap','upload','fieldMint')+btn('toggle','finishMap','check','primary')+'</div></article>'
- }).join(''):empty('clearMaps'))+'</div>'
+ }).join(''):'<p>'+t('clearMaps')+'</p>')+'</div>'
 }
 function measureChoice(s){
  currentId=s.id;

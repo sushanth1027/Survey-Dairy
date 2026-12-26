@@ -30,7 +30,6 @@ The app uses the Prashanth SurveyBook name and a personalized greeting. An optio
 
 The Forest Emerald interface includes a dismissible once-per-tab welcome, Soft Emerald buttons, connected timelines, swipeable weeks with completion markers, animated counts, and feedback after successful completion. Reduced motion skips the entrance and celebrations. Open an existing sketch to zoom or share it on supported devices. Use the edit control to replace or remove it. PDF preview uses the browser viewer, with download available separately.
 
-Field weather is optional. Only pressing the location or refresh button requests device location and sends coordinates rounded to two decimals to Open-Meteo. The displayed forecast is for the current device area, with a timestamp in IST and the highest hourly precipitation probability for the next three forecast hours. Results are kept in memory. No survey records are sent. Check Open-Meteo usage terms before commercial deployment. The demo uses the same opt-in weather request.
 
 ## Password help
 
