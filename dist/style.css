@@ -734,3 +734,248 @@ html[data-theme=dark] input:not([hidden]),html[data-theme=dark] textarea,html[da
 @media(max-width:350px){.heroProgress{min-width:73px}.heroRing{width:72px}.heroRing b{font-size:1.1rem}.heroRing span{font-size:.47rem}.hero h2{font-size:1.25rem}.visit{grid-template-columns:48px minmax(0,1fr) 60px}.thumb{width:60px}.bottomNav button{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{#head,.topLine,.storageBanner,.desktopAdd,.statGrid,.weekStrip,.dateSelect,.heroLandscape,.scanField,.heroProgress,.cardActions,.visit>.icon,aside,#toasts{display:none!important}#app.wrap{margin:0;padding:0;max-width:none}.hero{background:white;color:#111;min-height:0;padding:10px 0}.hero:before{display:none}.hero h2,.hero .dateBtn,.heroLabel,.heroNext button,.heroNext small,.heroNext>span{color:#111}.visit{grid-template-columns:70px 1fr 90px}.heroNext{display:none}.layout{display:block}}
+
+/* Cinematic field artwork, with emerald styling and phone-first touch controls. */
+.hero{
+ background:#163e2b;
+ min-height:245px;
+ padding-right:clamp(90px,12vw,164px);
+}
+.heroLandscape{
+ inset:0;
+ background:url(survey-landscape.webp) right center/cover no-repeat;
+ transform:scale(1.018);
+ transform-origin:80% 50%;
+ animation:fieldPan 18s ease-in-out infinite alternate;
+ filter:saturate(.92);
+ transition:filter .65s ease;
+}
+.hero.morning .heroLandscape{filter:saturate(1.03) brightness(1.04)}
+.hero.day .heroLandscape{filter:saturate(1.05) brightness(1.2)}
+.hero.evening .heroLandscape{filter:sepia(.48) saturate(1.25) brightness(.86)}
+.hero.night .heroLandscape{filter:brightness(.46) saturate(.65) hue-rotate(17deg)}
+.hero:before{background:linear-gradient(90deg,#133a2afc 0%,#163f2bea 22%,#193f2da6 44%,#123b2b21 76%,#13372929);transition:background .6s ease}
+.hero.evening:before{background:linear-gradient(90deg,#143627fa,#254026dc 36%,#5d422635 88%)}
+.hero.night:before{background:linear-gradient(90deg,#112d25fa,#112f2bdc 35%,#10312c30 90%)}
+.heroFog{position:absolute;z-index:-1;inset:35% -15% 0;background:linear-gradient(8deg,#b5c9b41a,transparent 80%);pointer-events:none;animation:fieldFog 12s ease-in-out infinite alternate}
+.surveyEffects{position:absolute;pointer-events:none;inset:0;z-index:0;overflow:hidden}
+.surveyEffects .scanField{
+ position:absolute;right:19%;top:35%;width:26%;height:48%;opacity:.78;
+ border:1px solid #e8efb2bb;
+ transform:perspective(480px) rotateX(26deg) rotateZ(-11deg) skewX(-10deg);
+ background:linear-gradient(115deg,#d6ecaa0c,#eff4a512);
+ box-shadow:0 0 11px #d6efa32d,inset 0 0 18px #f1efae20;
+ animation:plotTrace 6s ease-in-out infinite;
+}
+.surveyEffects .scanField:before{background:repeating-linear-gradient(90deg,#ecf7bb30 0 1px,transparent 1px 25%),repeating-linear-gradient(0deg,#ecf7bb30 0 1px,transparent 1px 25%)}
+.surveyEffects .scanLine{background:#f6e6a0;box-shadow:0 0 14px 3px #efdf9a62;animation:scan 4.2s ease-in-out infinite}
+.surveyBeam{
+ position:absolute;right:13.9%;top:31%;
+ width:32%;height:2px;
+ background:linear-gradient(90deg,transparent,#eadb9694 62%,#fff9d3);
+ opacity:.7;
+ transform-origin:right center;
+ transform:rotate(-15deg);
+ animation:fieldBeam 5s ease-in-out infinite alternate;
+ pointer-events:none;
+}
+.surveyOrbit{position:absolute;right:17.5%;top:65%;width:13.5%;height:19%;border:1px solid #e7ecac60;border-radius:50%;transform:rotate(-12deg);animation:fieldOrbit 3.5s ease-in-out infinite;pointer-events:none}
+.heroProgress{position:relative;z-index:3;min-width:130px;margin-right:0}
+.heroRing{background:conic-gradient(#eac878 var(--p),#ffffff36 0)}
+.heroRing>div{background:#1a4435ed}
+.motionControl{
+ position:absolute;z-index:4;top:12px;right:12px;width:38px;height:38px;
+ display:grid;place-items:center;color:#fff;border:1px solid #ffffff66;border-radius:10px;
+ background:#143b2da8;box-shadow:0 3px 12px #132d2640;
+}
+.motionControl:hover{background:#174334}
+.motionControl:focus-visible{outline:3px solid #f1d28b;outline-offset:2px}
+.hero.motionPaused .heroLandscape,.hero.motionPaused .heroFog,.hero.motionPaused .surveyEffects *,
+html.pageHidden .heroLandscape,html.pageHidden .heroFog,html.pageHidden .surveyEffects *{animation-play-state:paused!important}
+html[data-theme=dark] .heroLandscape{filter:brightness(.64) saturate(.85)}
+html[data-theme=dark] .hero.day .heroLandscape{filter:brightness(.75) saturate(.85)}
+html[data-theme=dark] .hero.evening .heroLandscape{filter:brightness(.57) sepia(.3) saturate(.9)}
+html[data-theme=dark] .hero.night .heroLandscape{filter:brightness(.42) saturate(.65)}
+@keyframes fieldPan{to{transform:scale(1.065) translateX(-.6%)}}
+@keyframes fieldFog{to{transform:translateX(7%);opacity:.62}}
+@keyframes plotTrace{0%,100%{opacity:.64}50%{opacity:.92}}
+@keyframes fieldBeam{from{transform:rotate(-15deg);opacity:.55}to{transform:rotate(-37deg);opacity:.82}}
+@keyframes fieldOrbit{50%{transform:rotate(-12deg) scale(1.3);opacity:.22}}
+.storageBanner.deviceStatus{
+ background:none;border:0;box-shadow:none;padding:0 0 0 1px;
+ margin:-5px 0 13px;min-height:18px;color:var(--muted);font-size:.75rem;
+}
+.storageBanner.deviceStatus b{font-weight:500}
+.syncOptions{border-top:1px solid var(--line);padding-top:15px;margin-top:20px}
+.syncOptions summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:.87rem}
+.syncOptions p{margin:8px 0 11px}
+.syncOptions button{font-size:.86rem}
+
+@media(max-width:1050px) and (min-width:851px){
+ .hero{padding-right:clamp(95px,12vw,125px)}
+}
+@media(max-width:850px){
+ #app.wrap{padding:12px 16px calc(92px + env(safe-area-inset-bottom))}
+ .topLine{margin-bottom:8px}
+ .storageBanner.deviceStatus{margin:0 0 9px;font-size:.72rem}
+ #head .mobileHead{padding:7px 0;min-height:55px}
+ .mobileHead .tools .icon{width:44px;height:44px}
+ .langs{padding:3px}
+ .langs button{min-height:37px;padding-inline:12px}
+ .pageCrumb{font-size:.78rem}
+ .dashboardTitle{margin-bottom:12px}
+ .dashboardTitle h1{font-size:1.75rem}
+ .dashboardTitle p{font-size:.84rem}
+ .hero{min-height:207px;padding:17px clamp(80px,16vw,125px) 17px 19px;gap:7px}
+ .heroLandscape{background-position:right center}
+ .hero:before{background:linear-gradient(90deg,#133a2af8 0%,#173e2de5 31%,#183f2d70 66%,#143b2a18 100%)}
+ .heroProgress{min-width:88px}
+ .heroRing{width:93px}
+ .heroRing>div{inset:6px}
+ .heroRing b{font-size:1.35rem}
+ .hero .dateBtn{min-height:34px;text-align:left;line-height:1.3}
+ .heroNext{margin-top:3px;padding-top:8px}
+ .heroNext button{min-height:41px;gap:9px}
+ .motionControl{width:44px;height:44px;top:9px;right:9px;border-radius:11px}
+ .surveyEffects .scanField{right:19%;width:34%;height:46%;top:41%}
+ .surveyBeam{right:18%;top:31%;width:42%}
+ .surveyOrbit{right:16%;top:68%;width:21%;height:15%}
+ .weekStrip>.icon{width:39px;min-height:44px}
+ .weekDays button{min-height:60px}
+ .dateSelect{min-height:44px;padding:7px 11px}
+ .visit{grid-template-columns:62px minmax(0,1fr) 91px 30px;align-items:center;gap:8px;padding:11px 10px 9px 0}
+ .visitBody{display:contents}
+ .visitTime{grid-column:1;grid-row:1}
+ .visit .cardMain{grid-column:2;grid-row:1;min-height:79px;align-items:center;padding:2px 0}
+ .visit>.thumb{grid-column:3;grid-row:1;width:91px;margin:0}
+ .visit>.icon{grid-column:4;grid-row:1;position:static;min-height:44px;width:30px}
+ .visit .cardActions{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:7px;border-top:1px solid var(--line);padding:8px 6px 0 10px;width:100%}
+ .visit .cardActions .quickAction{display:flex;align-items:center;justify-content:center;background:var(--soft);border:1px solid var(--line);border-radius:9px;min-height:44px;min-width:0;margin:0;padding:6px 4px;font-size:.77rem;font-weight:650;text-align:center;line-height:1.25;gap:4px;overflow-wrap:anywhere;text-decoration:none;white-space:normal}
+ .visit .cardActions .finishAction{color:#156044;background:#e5f1e7;border-color:#d5e6d6}
+ html[data-theme=dark] .visit .cardActions .finishAction{color:#a8d7ae;background:#294a35;border-color:#36563d}
+ .visit .cardActions .quickAction svg{width:15px;height:15px}
+ .visit .rowTitle{width:auto;gap:6px}
+ .visitContent{gap:5px}
+ .rowTitle b{font-size:1.1rem}
+ .meta{font-size:.83rem;gap:4px 8px}
+ .bottomNav{height:calc(69px + env(safe-area-inset-bottom));padding-inline:8px}
+ .bottomNav button{min-height:52px;gap:5px;font-size:.72rem}
+ .bottomNav .navAdd{min-width:59px;max-width:74px;min-height:55px;margin-inline:3px;padding-inline:3px}
+ .bottomNav button svg{width:22px;height:22px}
+ .bottomNav .navAdd svg{width:26px;height:26px}
+ .bottomNav button.active{background:var(--soft);border-radius:11px;min-width:50px}
+ dialog.editor,dialog.detail,dialog.picker,dialog.uploadDialog,dialog.small{
+  position:fixed;inset:auto 0 0;width:100%;max-width:100%;margin:0;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 8px);border-radius:22px 22px 0 0;
+  overscroll-behavior:contain;
+ }
+ dialog[open]{animation:mobileSheet .24s ease-out}
+ .modalTitle{padding:12px 16px}
+ .modalTitle .icon{width:44px;height:44px}
+ footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom));gap:9px}
+ footer .primary,footer .outline{min-height:48px}
+ .formgrid label{font-size:.91rem}
+ input:not([hidden]),select,textarea{font-size:16px;min-height:48px}
+ .formgrid .gpsField .outline{min-height:44px}
+ .calGrid button,.picker .calGrid button{min-width:0;width:min(42px,100%);height:44px;border-radius:10px}
+ .picker .calHead .icon{width:44px;height:44px}
+ .actions button{min-height:48px}
+ .detailQuick .quickAction{min-height:44px;padding-inline:10px;background:var(--soft);border-radius:9px}
+ .locationItem .quickAction{min-height:44px;padding:8px;border-radius:9px;background:var(--soft)}
+ .modalTitle h2{line-height:1.35}
+ #dialog #surveyForm .inner{padding-bottom:20px}
+}
+@keyframes mobileSheet{from{opacity:.6;transform:translateY(30px)}to{opacity:1;transform:none}}
+@media(max-width:500px){
+ #app.wrap{padding-inline:12px}
+ .dashboardTitle h1{font-size:1.65rem}
+ .dashboardTitle p{font-size:.8rem}
+ .hero{min-height:205px;padding:13px 11px 13px 15px;gap:8px;align-items:center}
+ .heroLandscape{background-position:right center}
+ .hero:before{background:linear-gradient(90deg,#133a2afa 2%,#173e2de8 32%,#183f2d71 62%,#153b2b1c 100%)}
+ .heroText{max-width:66%;padding-top:0;gap:4px}
+ .hero h2{font-size:1.44rem;line-height:1.22}
+ .hero .dateBtn{font-size:.78rem;min-height:40px;gap:4px}
+ .heroLabel{font-size:.7rem}
+ .heroNext{padding-top:7px}
+ .heroNext>span{font-size:.72rem}
+ .heroNext button{flex-wrap:wrap;min-height:35px;justify-content:flex-start;gap:2px 6px}
+ .heroNext button b{font-size:.95rem}
+ .heroNext button small{font-size:.73rem}
+ .heroProgress{align-self:flex-end;min-width:83px;gap:5px;max-width:30%;padding-bottom:5px;padding-right:0}
+ .heroRing{width:82px}
+ .heroRing b{font-size:1.25rem}
+ .heroProgress>span{font-size:.68rem;text-align:center}
+ .heroRing span{font-size:.58rem}
+ .surveyEffects .scanField{right:22%;top:40%;width:33%;height:49%;opacity:.68}
+ .surveyBeam{right:22%;top:35%;width:47%}
+ .surveyOrbit{right:19%;top:64%;width:24%;height:18%}
+ .statGrid{gap:7px;margin:11px 0 16px}
+ .statTile{padding:9px 8px;flex-direction:row;align-items:center;gap:5px}
+ .statTile .statIcon{width:30px;height:30px;border-radius:8px}
+ .statTile .statIcon svg{width:18px;height:18px}
+ .statTile span{font-size:.69rem;line-height:1.2}
+ .statTile b{font-size:1.26rem}
+ .agendaHeading{margin-bottom:8px}
+ .weekStrip{padding:5px 2px;gap:1px;margin-bottom:13px}
+ .weekStrip>.icon{width:29px}
+ .weekDays{gap:2px}
+ .weekDays button{min-height:59px;font-size:.68rem}
+ .visit{grid-template-columns:49px minmax(0,1fr) 66px 31px;gap:6px;align-items:center;padding:10px 6px 9px 0;min-height:0}
+ .visit .cardMain{grid-row:1;min-height:75px}
+ .visitTime{min-height:63px}
+ .visitTime b{font-size:.98rem}
+ .visitTime span{font-size:.68rem}
+ .visit>.thumb{width:66px;min-height:44px}
+ .visit>.icon{width:31px;min-height:44px}
+ .visit .rowTitle b{font-size:1.03rem}
+ .visitContent{gap:4px}
+ .meta{font-size:.78rem;gap:4px;flex-direction:column;align-items:flex-start}
+ .visit .tag{font-size:.68rem}
+ .visit .cardActions{gap:5px;padding:7px 2px 0 7px;grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
+ .visit .cardActions .quickAction{font-size:.73rem;padding:5px 3px}
+ .visit .cardActions .quickAction svg{width:14px;height:14px}
+ html:lang(kn) .visitTime{min-width:0}
+ html:lang(kn) .visitTime span{font-size:.61rem;white-space:normal;text-align:center;overflow-wrap:anywhere}
+ html:lang(kn) .visit .cardActions .quickAction{font-size:.70rem;line-height:1.35}
+ html:lang(kn) .hero h2{font-size:1.36rem}
+ html:lang(kn) .heroNext button{line-height:1.35}
+ html:lang(kn) .bottomNav button{font-size:.67rem;line-height:1.25}
+ html:lang(kn) .statTile span{font-size:.65rem;overflow-wrap:anywhere}
+ html:lang(kn) .statTile b{font-size:1.15rem}
+ .formgrid{gap:14px 10px}
+ .formgrid label:has(input[name="landmark"]),.formgrid label:has(select[name="status"]){grid-column:1/-1}
+ .formgrid label:has(input[name="applicant"]),.formgrid label:has(input[name="contact"]){grid-column:1/-1}
+}
+@media(max-width:365px){
+ #app.wrap{padding-inline:10px}
+ .hero{min-height:212px;padding-left:13px}
+ .hero h2{font-size:1.3rem}
+ .hero .dateBtn{font-size:.74rem}
+ .heroProgress{min-width:71px}
+ .heroRing{width:73px}
+ .heroRing b{font-size:1.12rem}
+ .heroRing span{font-size:.51rem}
+ .statTile{flex-direction:column;align-items:flex-start;padding:8px 9px}
+ .statTile .statIcon{width:29px;height:29px}
+ .visit{grid-template-columns:43px minmax(0,1fr) 58px 27px;gap:5px}
+ .visit>.thumb{width:58px}
+ .visit>.icon{width:27px}
+ .visit .cardActions .quickAction{font-size:.7rem;min-height:44px}
+ .visit .cardActions{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
+ .visit .rowTitle b{font-size:.99rem}
+ .bottomNav button{font-size:.65rem;min-width:0}
+ .bottomNav button.active{min-width:0}
+ .bottomNav .navAdd{min-width:52px;max-width:62px}
+ .formgrid{grid-template-columns:minmax(0,1fr)}
+ .picker .calGrid button{width:min(39px,100%);height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+ .motionControl{display:none}
+ .heroLandscape,.heroFog,.surveyEffects *{animation:none!important;transition:none!important}
+ .heroLandscape{transform:none}
+}
+@media print{
+ .hero{padding:10px 0;background:white}
+ .heroLandscape,.heroFog,.surveyEffects,.motionControl{display:none!important}
+}

@@ -3,6 +3,7 @@ import {join} from 'node:path';
 const src=file=>readFileSync(join('dist',file),'utf8');
 const asURI=(file,type)=>'data:'+type+';base64,'+readFileSync(join('dist',file)).toString('base64');
 const styles=src('style.css').replaceAll('url(fields.svg)',()=>`url("${asURI('fields.svg','image/svg+xml')}")`)
+ .replaceAll('url(survey-landscape.webp)',()=>`url("${asURI('survey-landscape.webp','image/webp')}")`)
  .replace(/url\((fonts\/[a-z]+\.ttf)\)/g,(_,p)=>`url("${asURI(p,'font/ttf')}")`);
 const mark=asURI('mark.svg','image/svg+xml');
 const licenses=['inter','dm-sans','noto'].map(n=>src('fonts/'+n+'-license.txt')).join('\n');

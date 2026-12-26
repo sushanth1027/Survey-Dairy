@@ -31,6 +31,8 @@ const icons={
 };
 const ic=(name,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 Object.assign(icons,{
+ pause:'<path d="M9 5v14M15 5v14"/>',
+ play:'<path d="m8 5 12 7-12 7Z"/>',
  home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>',
  moon:'<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>',
  chart:'<path d="M3 3v18h18M7 15v2m5-6v6m5-11v11"/>',
@@ -63,7 +65,7 @@ const copy={
  print:['Print day’s schedule','ದಿನದ ವೇಳಾಪಟ್ಟಿ ಮುದ್ರಿಸಿ'],required:['Enter a village or place.','ಗ್ರಾಮ ಅಥವಾ ಸ್ಥಳ ನಮೂದಿಸಿ.'],demo:['Sample','ಮಾದರಿ'],offline:['Saved in this browser','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ'],download:['Download diary backup','ಡೈರಿ ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ']
 };
 Object.assign(copy,{
- home:['Home','ಮುಖಪುಟ'],locations:['Locations','ಸ್ಥಳಗಳು'],reports:['Activity','ಚಟುವಟಿಕೆ'],
+ home:['Home','ಮುಖಪುಟ'],addShort:['Add','ಸೇರಿಸಿ'],surveysShort:['Surveys','ಸರ್ವೆಗಳು'],pauseMotion:['Pause animation','ಅನಿಮೇಷನ್ ನಿಲ್ಲಿಸಿ'],playMotion:['Play animation','ಅನಿಮೇಷನ್ ಚಲಾಯಿಸಿ'],locations:['Locations','ಸ್ಥಳಗಳು'],reports:['Activity','ಚಟುವಟಿಕೆ'],
  night:['Dark mode','ರಾತ್ರಿ ಮೋಡ್'],light:['Light mode','ಬೆಳಕಿನ ಮೋಡ್'],
  goodMorning:['Good morning','ಶುಭೋದಯ'],goodAfternoon:['Good afternoon','ಶುಭ ಮಧ್ಯಾಹ್ನ'],goodEvening:['Good evening','ಶುಭ ಸಂಜೆ'],
  fieldDiary:['Your field diary','ನಿಮ್ಮ ಕ್ಷೇತ್ರ ಡೈರಿ'], dayPlan:['Daily schedule','ದಿನದ ವೇಳಾಪಟ್ಟಿ'],

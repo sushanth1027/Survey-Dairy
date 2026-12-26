@@ -2,7 +2,20 @@
 let page='diary',day=indiaDate(),month=day.slice(0,7)+'-01',query='',filter='any',currentId=null;
 const demoMode=document.documentElement.hasAttribute('data-portable');
 const modal=$('dialog'),over=$('overlay');
-let dark=false;try{dark=localStorage.getItem('survey-theme')==='dark'}catch{}
+let dark=false,motionPaused=false;
+try{dark=localStorage.getItem('survey-theme')==='dark';motionPaused=localStorage.getItem('survey-motion')==='paused'}catch{}
+function motionToggle(){
+ motionPaused=!motionPaused;
+ try{localStorage.setItem('survey-motion',motionPaused?'paused':'playing')}catch{}
+ const hero=document.querySelector('.hero');if(hero)hero.classList.toggle('motionPaused',motionPaused);
+ const control=document.querySelector('[data-a="motion"]');if(control){control.innerHTML=ic(motionPaused?'play':'pause',17);control.setAttribute('aria-label',t(motionPaused?'playMotion':'pauseMotion'));control.title=t(motionPaused?'playMotion':'pauseMotion');control.setAttribute('aria-pressed',String(motionPaused));}
+}
+function updateHeroClock(){
+ const hero=document.querySelector('.hero');
+ if(!hero)return;
+ hero.classList.remove('night','morning','evening','day');hero.classList.add(timeTheme());
+ const heading=document.querySelector('.dashboardTitle h1');if(heading)heading.textContent=t(greeting());
+}
 function applyTheme(){document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name=theme-color]').content=dark?'#122620':'#f3f6ef'}
 function gpsPair(value){const parts=String(value||'').trim().split(/\s*,\s*/);if(parts.length!==2||parts.some(p=>!p||!Number.isFinite(Number(p))))return null;const [lat,lon]=parts.map(Number);return Math.abs(lat)<=90&&Math.abs(lon)<=180?[lat,lon]:null}
 function mapLink(s){const pair=gpsPair(s.gps);return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pair?pair.join(','):[s.village,s.landmark].filter(Boolean).join(', '))}
@@ -36,7 +49,7 @@ function render(){
  <nav class="sideNav">${navButton('diary','home','home')}${navButton('all','cal')}${navButton('locations','pin')}${navButton('sketch','sketch')}${navButton('reports','chart')}</nav>
  <div class="sideFoot">${btn('settings','settings','settings','sideSettings')}${btn('theme',dark?'light':'night',dark?'pm':'moon','sideSettings')}</div>
  <div class="mobileHead"><button class="brand" data-a="home"><img src="mark.svg" alt="">${t('brand')}</button><div class="tools">${ib('theme',dark?'light':'night',dark?'pm':'moon')}${ib('settings','settings')}</div></div>
- <nav class="bottomNav">${navButton('diary','home','home')}${navButton('all','cal')}${btn('add','add','plus','navAdd')}${navButton('locations','pin')}${btn('moreNav','moreOptions','more','')}</nav>`;
+ <nav class="bottomNav">${navButton('diary','home','home')}${navButton('all','cal','surveysShort')}${btn('add','addShort','plus','navAdd','aria-label="'+t('add')+'"')}${navButton('locations','pin')}${btn('moreNav','moreOptions','more','')}</nav>`;
  $('app').className='wrap';
  $('app').innerHTML=`<div class="topLine"><div class="pageCrumb">${t(page==='diary'?'fieldDiary':page)}</div><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div></div>`+storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():page==='locations'?locations():page==='reports'?reports():archive());
  if(page==='all'||page==='sketch')results();else thumbs();
@@ -50,7 +63,7 @@ function planner(){
  const list=sorted(entries.filter(s=>s.date===day)),n=list.length,done=list.filter(s=>s.done).length,pending=list.filter(s=>!s.done),next=pending.find(s=>day!==indiaDate()||s.time>=istClock())||pending[0],percent=n?Math.round(done*100/n):0;
  const monthEntries=entries.filter(s=>s.date.slice(0,7)===day.slice(0,7));
  return `<div class="dashboardTitle"><div><h1>${t(greeting())}</h1><p>${fmtDate(indiaDate())}</p></div><div class="desktopAdd">${addBtn()}</div></div>
- <section class="hero ${timeTheme()}"><div class="heroLandscape"></div><div class="scanField" aria-hidden="true"><span class="scanLine"></span><i></i><i></i><i></i><i></i></div><div class="heroText"><span class="heroLabel">${ic('pin',16)}${t('fieldDiary')}</span><h2>${title()}</h2>
+ <section class="hero ${timeTheme()} ${motionPaused?'motionPaused':''}"><div class="heroLandscape"></div><div class="heroFog" aria-hidden="true"></div><div class="surveyEffects" aria-hidden="true"><div class="scanField"><span class="scanLine"></span><i></i><i></i><i></i><i></i></div><span class="surveyBeam"></span><span class="surveyOrbit"></span></div><button type="button" data-a="motion" class="motionControl" aria-label="${t(motionPaused?'playMotion':'pauseMotion')}" title="${t(motionPaused?'playMotion':'pauseMotion')}" aria-pressed="${motionPaused}">${ic(motionPaused?'play':'pause',17)}</button><div class="heroText"><span class="heroLabel">${ic('pin',16)}${t('fieldDiary')}</span><h2>${title()}</h2>
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
  <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t('allDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
  <div class="statGrid">${statTile('total',n,'plot','gold')}${statTile('done',done,'done','green')}${statTile('left',n-done,'time','amber')}</div>
@@ -135,7 +148,7 @@ async function writeList(list,success,after){
 function settings(){
  if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
  const has=entries.some(s=>s.sample);
- show(modal,topbar('settings')+`<div class="inner">${demoMode?'':`<h3>${t('share')}</h3><p>${t('demoText')}</p><a class="demoDownload outline" href="./SurveyDiary-Demo.html" download="SurveyDiary-Demo.html">${ic('download')}${t('sendDemo')}</a><hr>`}<h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}</div>`,'small');
+ show(modal,topbar('settings')+`<div class="inner">${demoMode?'':`<h3>${t('share')}</h3><p>${t('demoText')}</p><a class="demoDownload outline" href="./SurveyDiary-Demo.html" download="SurveyDiary-Demo.html">${ic('download')}${t('sendDemo')}</a><hr>`}<h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}${demoMode?'':`<details class="syncOptions"><summary>${t('optionalSync')}</summary><p>${t('syncHint')}</p>${btn('private','enter','lock','outline')}</details>`}</div>`,'small');
 }
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){filter=e.target.value;results()}if(e.target.id==='jump'&&e.target.value)pickDay(e.target.value)});
@@ -144,6 +157,7 @@ document.addEventListener('click',async e=>{
  const a=b.dataset.a,id=b.closest('[data-id]')?.dataset.id||currentId,s=get(id);
  if(a==='kn'||a==='en'){lang=+(a==='kn');try{localStorage.setItem('survey-lang',a)}catch{}render();return}
  if(a==='home'||a==='today'){if(a==='home')page='diary';pickDay(indiaDate());return}
+ if(a==='motion'){motionToggle();return}
  if(a==='theme'){dark=!dark;try{localStorage.setItem('survey-theme',dark?'dark':'light')}catch{}render();return}
  if(a==='moreNav')return show(modal,topbar('moreOptions')+'<div class="actions">'+btn('sketch','sketch','sketch')+btn('reports','reports','chart')+btn('settings','settings','settings')+'</div>','small');
  if(a==='weekPrev'||a==='weekNext')return pickDay(shift(day,a==='weekNext'?7:-7));
@@ -186,6 +200,6 @@ for(const d of [modal,over]){
 }
 let lastDate=indiaDate();
 function rollover(){const today=indiaDate();if(lastDate!==today&&!modal.open&&!over.open){if(day===lastDate){day=today;month=day.slice(0,7)+'-01'}lastDate=today;render()}}
-document.addEventListener('visibilitychange',rollover);setInterval(rollover,60000);
+document.addEventListener('visibilitychange',()=>{rollover();updateHeroClock();document.documentElement.classList.toggle('pageHidden',document.hidden)});setInterval(()=>{rollover();updateHeroClock()},60000);
 document.addEventListener('DOMContentLoaded',async()=>{await initDB();render()});
 
