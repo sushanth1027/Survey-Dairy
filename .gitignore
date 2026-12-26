@@ -1,0 +1,7 @@
+.DS_Store
+.env
+.env.*
+.wrangler/
+.openai/
+node_modules/
+Survey-Diary-*.json
