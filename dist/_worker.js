@@ -128,7 +128,9 @@ export default {async fetch(req,env){
 const authSchema=[
  "CREATE TABLE IF NOT EXISTS book_users(login TEXT PRIMARY KEY,access_id TEXT NOT NULL,salt TEXT NOT NULL,verifier TEXT NOT NULL)",
  "CREATE TABLE IF NOT EXISTS book_sessions(digest TEXT PRIMARY KEY,login TEXT NOT NULL,expires INTEGER NOT NULL)",
- "CREATE TABLE IF NOT EXISTS book_attempts(bucket TEXT PRIMARY KEY,hits INTEGER NOT NULL,expires INTEGER NOT NULL)"
+ "CREATE TABLE IF NOT EXISTS book_attempts(bucket TEXT PRIMARY KEY,hits INTEGER NOT NULL,expires INTEGER NOT NULL)",
+ "CREATE TABLE IF NOT EXISTS book_resets(login TEXT PRIMARY KEY,code TEXT NOT NULL,expires INTEGER NOT NULL)",
+ "CREATE TRIGGER IF NOT EXISTS book_password_changed AFTER UPDATE OF verifier ON book_users BEGIN DELETE FROM book_sessions WHERE login=NEW.login; DELETE FROM book_resets WHERE login=NEW.login; END"
 ];
 
 const hexString=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -160,10 +162,34 @@ async function authenticate(req,db,url){
   const account=await db.prepare('SELECT invite,access FROM book_invites WHERE login=?').bind(login).first();
   if(!account)return fail(401,'denied');
   const user=await db.prepare('SELECT * FROM book_users WHERE login=?').bind(login).first();
-  if(data.setup){
+  let expected=user?.salt;
+  if(data.issue||data.change){
+   if(!hash||!user||!await db.prepare('SELECT 1 FROM book_sessions s JOIN diary_access a ON a.key_hash=? WHERE a.enabled=1 AND s.digest=? AND s.login=? AND s.expires>?').bind(account.access,hash,login,now).first())return fail(401,'denied');
+   if(await verifier(pass,user.salt)!==user.verifier)return fail(401,'denied');
+   if(data.issue){
+    if(login!=='sushanth')return fail(403,'denied');
+    const code=randomToken();
+    const result=await db.prepare("INSERT OR REPLACE INTO book_resets SELECT login,?,? FROM book_users WHERE login='prashanth' AND EXISTS(SELECT 1 FROM book_sessions WHERE digest=? AND login='sushanth' AND expires>?)").bind(await digest(code),now+900,hash,now).run();
+    if(!result.meta.changes)return fail(409,'notReady');
+    return json({code});
+   }
+   if(typeof data.change!=='string'||!/^[a-f0-9]{64}$/.test(data.change)||data.change===pass)return fail(400,'bad');
+   const salt=randomToken(),v=await verifier(data.change,salt);
+   const result=await db.prepare('UPDATE book_users SET salt=?,verifier=? WHERE login=? AND salt=?').bind(salt,v,login,user.salt).run();
+   if(!result.meta.changes)return fail(401,'denied');
+   return cookieResponse('', '',0);
+  }
+  if(data.reset){
+   if(!user||typeof data.reset!=='string')return fail(401,'denied');
+   const salt=randomToken(),v=await verifier(pass,salt);
+   const result=await db.prepare('UPDATE book_users SET salt=?,verifier=? WHERE login=? AND salt=? AND EXISTS(SELECT 1 FROM book_resets WHERE login=? AND code=? AND expires>?)').bind(salt,v,login,user.salt,login,await digest(data.reset),now).run();
+   if(!result.meta.changes)return fail(401,'denied');
+   expected=salt;
+  }else if(data.setup){
    if(user||typeof data.setup!=='string'||await digest(data.setup)!==account.invite)return fail(401,'denied');
    const salt=randomToken(),v=await verifier(pass,salt);
    const created=await db.prepare('INSERT OR IGNORE INTO book_users SELECT ?,key_hash,?,? FROM diary_access WHERE key_hash=? AND enabled=1').bind(login,salt,v,account.access).run();
+   expected=salt;
    if(!created.meta.changes)return fail(401,'denied');
   }else{
    if(!user||await verifier(pass,user.salt)!==user.verifier)return fail(401,'denied');
@@ -172,7 +198,8 @@ async function authenticate(req,db,url){
   const next=randomToken(),age=data.remember===true?2592000:43200;
   await db.prepare('DELETE FROM book_sessions WHERE expires<=? OR digest=?').bind(now,hash||'').run();
   await db.prepare('DELETE FROM book_attempts WHERE expires<=? OR bucket=?').bind(now,bucket).run();
-  await db.prepare('INSERT INTO book_sessions VALUES(?,?,?)').bind(await digest(next),login,now+age).run();
+  const added=await db.prepare('INSERT INTO book_sessions SELECT ?,login,? FROM book_users WHERE login=? AND salt=?').bind(await digest(next),now+age,login,expected).run();
+  if(!added.meta.changes)return fail(401,'denied');
   return cookieResponse(login,next,data.remember===true?age:null);
  }
  if(url.pathname==='/api/logout'&&req.method==='POST'){

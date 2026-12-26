@@ -1136,3 +1136,4 @@ body:has(#cloudLogin) #head{display:none!important}
 #cloudLogin .rememberBox{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
 #cloudLogin .rememberBox input{display:inline-block;width:19px;min-height:19px;height:19px;margin:6px 0;accent-color:#18684e}
 #signinError{color:#bf4e27}
+#passForm{display:grid;gap:15px}#passForm input{width:100%;min-height:46px;margin-top:7px}#passForm p{margin:0;line-height:1.5}

@@ -91,9 +91,10 @@ Object.assign(copy,{
  spent:['Setup link invalid or already used. Try signing in.','ಲಿಂಕ್ ಅಮಾನ್ಯ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. ಸೈನ್ ಇನ್ ಮಾಡಿ.'],
  slow:['Too many attempts. Try again in 10 minutes.','೧೦ ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.']
 });
-let setupLink;
+let setupLink,resetMode=false;
 async function resumeSession(){
- setupLink=location.hash.match(/^#setup=(sushanth|prashanth)\.([a-f0-9]{64})$/);
+ resetMode=location.hash.startsWith('#reset=');
+ setupLink=location.hash.match(/^#(?:reset|setup)=(sushanth|prashanth)\.([a-f0-9]{64})$/);
  if(setupLink){history.replaceState(null,'',location.pathname);return false}
  try{
  const r=await fetch('/api/session',{cache:'no-store'});
@@ -109,17 +110,16 @@ function loginPage(){
  $('head').replaceChildren();
  $('app').className='loginWrap';
  const setup=!!setupLink;
- $('app').innerHTML='<section class="panel loginCard"><div class="loginArt"><img width="52" height="52" src="mark.svg" alt=""></div><div class="inner"><div class="langs"><button data-a="en" aria-pressed="'+!lang+'">English</button><button data-a="kn" aria-pressed="'+!!lang+'">ಕನ್ನಡ</button></div><h1>'+t('brand')+'</h1><p>'+t(setup?'setupHint':'loginHint')+'</p><form id="cloudLogin"><label>'+t('userName')+'<input name="username" autocomplete="username" autocapitalize="none" required '+(setup?'readonly value="'+setupLink[1]+'"':'')+'></label><label>'+t('pass')+'<input name="password" required type="password" minlength="10" maxlength="128" autocomplete="'+(setup?'new':'current')+'-password"></label>'+(setup?'<label>'+t('confirmPass')+'<input name="repeat" required type="password" autocomplete="new-password"></label>':'')+'<label class="rememberBox"><input name="remember" type="checkbox">'+t('remember')+'</label><button class="primary" type="submit">'+ic('lock')+t(setup?'setPass':'enter')+'</button><p role="alert" id="signinError"></p></form>'+(setup?'<a href="/">'+t('enter')+'</a>':'<p>'+t('oldHint')+'</p>')+'</div></section>';
+ $('app').innerHTML='<section class="panel loginCard"><div class="loginArt"><img width="52" height="52" src="mark.svg" alt=""></div><div class="inner"><div class="langs"><button data-a="en" aria-pressed="'+!lang+'">English</button><button data-a="kn" aria-pressed="'+!!lang+'">ಕನ್ನಡ</button></div><h1>'+t('brand')+'</h1><p>'+t(setup?'setupHint':'loginHint')+'</p><form id="cloudLogin"><label>'+t('userName')+'<input name="username" autocomplete="username" autocapitalize="none" required '+(setup?'readonly value="'+setupLink[1]+'"':'')+'></label><label>'+t('pass')+'<input name="password" required type="password" minlength="10" maxlength="128" autocomplete="'+(setup?'new':'current')+'-password"></label>'+(setup?'<label>'+t('confirmPass')+'<input name="repeat" required type="password" autocomplete="new-password"></label>':'')+'<label class="rememberBox"><input name="remember" type="checkbox">'+t('remember')+'</label><button class="primary" type="submit">'+ic('lock')+t(setup?'setPass':'enter')+'</button><p role="alert" id="signinError"></p></form>'+(setup?'<a href="/">'+t('enter')+'</a>':'<details class="syncOptions"><summary>'+t('forgot')+'</summary><p>'+t('forgotHelp')+'</p></details><p>'+t('oldHint')+'</p>')+'</div></section>';
  $('cloudLogin').onsubmit=async e=>{
   e.preventDefault();
   const f=e.target,b=e.submitter||f.querySelector('button'),error=$('signinError'),v=new FormData(f),login=v.get('username').trim().toLowerCase(),pw=v.get('password');
   if(setup&&pw!==v.get('repeat')){error.textContent=t('mismatch');return}
   b.disabled=true;error.textContent='';
   try{
-   const enc=new TextEncoder(),material=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
-   const password=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('SurveyBook-v1:'+location.origin+':'+login),iterations:600000},material,256));
+   const password=await passwordValue(login,pw);
    if(!f.isConnected)return;
-   const r=await fetch('/api/login',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login,password,setup:setupLink?.[2],remember:v.has('remember')})});
+   const r=await fetch('/api/login',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login,password,[resetMode?'reset':'setup']:setupLink?.[2],remember:v.has('remember')})});
    if(!r.ok){error.textContent=t(r.status===429?'slow':r.status===401?(setup?'spent':'denied'):'unavailable');return}
    setupLink=null;f.reset();b.dataset.login=login;await loadPrivate(b);
    if(!privateKey)loginPage();
@@ -157,4 +157,46 @@ async function copyOld(b){
   if(!rec||!b.isConnected)return toast('conflict');
   await writeList([...entries,{...rec,version:0}],'saved',()=>{day=rec.date;month=day.slice(0,7)+'-01';page='diary'})
  }catch{toast('recoveryError')}finally{b.disabled=false}
+}
+
+async function passwordValue(login,pw){
+   const enc=new TextEncoder(),material=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+   const password=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('SurveyBook-v1:'+location.origin+':'+login),iterations:600000},material,256));
+ return password;
+}
+Object.assign(copy,{
+ forgot:['Forgot password?','ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?'],
+ forgotHelp:['Prashanth, ask Sushanth for a reset link. Sushanth, use the Cloudflare administrator recovery process.','ಪ್ರಶಾಂತ್, ಸುಶಾಂತ್ ಅವರಿಂದ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಪಡೆಯಿರಿ. ಸುಶಾಂತ್, ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ ನಿರ್ವಾಹಕರ ಮೂಲಕ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ.'],
+ changePass:['Change password','ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ'],resetClient:['Reset Prashanth’s password','ಪ್ರಶಾಂತ್ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ'],
+ currentPass:['Your current password','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್'],newPass:['New password · 10+ characters','ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ · ಕನಿಷ್ಠ ೧೦ ಅಕ್ಷರಗಳು'],
+ createLink:['Create reset link','ಹೊಸ ಲಿಂಕ್ ರಚಿಸಿ'],sendLink:['Send this link privately to Prashanth. It works once within 15 minutes.','ಈ ಲಿಂಕ್ ಅನ್ನು ಪ್ರಶಾಂತ್ ಅವರಿಗೆ ಖಾಸಗಿಯಾಗಿ ಕಳುಹಿಸಿ. ೧೫ ನಿಮಿಷಗಳಲ್ಲಿ ಒಮ್ಮೆ ಮಾತ್ರ ಬಳಸಬಹುದು.'],
+ endSessions:['You’ll sign in again on all devices.','ಎಲ್ಲಾ ಸಾಧನಗಳಲ್ಲಿ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.'],
+ copyLink:['Copy link','ಲಿಂಕ್ ನಕಲಿಸಿ'],copied:['Copied','ನಕಲಿಸಲಾಗಿದೆ'],
+ notReady:['Prashanth needs to use his first-time setup link.','ಪ್ರಶಾಂತ್ ಮೊದಲು ಖಾತೆ ಸ್ಥಾಪನೆಯ ಲಿಂಕ್ ಬಳಸಬೇಕು.'],
+ different:['Choose a different password.','ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಿ.']
+});
+function passwordPanel(issue){
+ if(!privateKey||issue&&privateKey!=='sushanth')return;
+ const input=(name,label)=>'<label>'+t(label)+'<input type="password" name="'+name+'" autocomplete="'+(name==='old'?'current':'new')+'-password" required minlength="10" maxlength="128"></label>';
+ show(modal,topbar(issue?'resetClient':'changePass')+'<form id="passForm" class="inner"><p>'+t(issue?'sendLink':'endSessions')+'</p>'+input('old','currentPass')+(issue?'':input('next','newPass')+input('again','confirmPass'))+'<p role="alert"></p><button class="primary" type="submit">'+t(issue?'createLink':'changePass')+'</button></form>','small');
+ $('passForm').onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target,v=new FormData(f),msg=f.querySelector('p[role]'),b=f.querySelector('button');
+  if(!issue&&v.get('next')!==v.get('again'))return msg.textContent=t('mismatch');
+  if(!issue&&v.get('next')===v.get('old'))return msg.textContent=t('different');
+  b.disabled=true;
+  try{
+   const login=privateKey,password=await passwordValue(login,v.get('old')),change=issue?null:await passwordValue(login,v.get('next'));
+   if(!modal.open||!f.isConnected)return;
+   const r=await fetch('/api/login',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login,password,change,issue})});
+   const data=await r.json();
+   if(!r.ok)return msg.textContent=t(data.error==='notReady'?'notReady':cloudError(new Error(data.error)));
+   if(!issue)return location.reload();
+   f.reset();
+   const link=location.origin+'/#reset=prashanth.'+data.code;
+   f.innerHTML='<p>'+t('sendLink')+'</p><input readonly aria-label="'+t('createLink')+'"><button type="button" class="primary">'+t('copyLink')+'</button>';
+   const box=f.querySelector('input');box.value=link;
+   f.querySelector('button').onclick=async event=>{const button=event.currentTarget;try{await navigator.clipboard.writeText(link);button.textContent=t('copied')}catch{box.select()}};
+  }catch{msg.textContent=t('unavailable')}finally{b.disabled=false}
+ };
 }

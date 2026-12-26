@@ -150,7 +150,7 @@ async function writeList(list,success,after){
  over.close();modal.close();if(after)after();render();if(success==='done')celebrateVisit();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
- if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
+ if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+'<div class="toolRow">'+btn('changePass','changePass','lock','primary')+(privateKey==='sushanth'?btn('resetClient','resetClient','','fieldMint'):'')+btn('leave','leave','','outline')+'</div></div>','small');
  const has=entries.some(s=>s.sample);
  show(modal,topbar('settings')+`<div class="inner"><h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}${demoMode?`<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}`:''}${demoMode?'':`<details class="syncOptions"><summary>${t('optionalSync')}</summary><p>${t('syncHint')}</p>${btn('private','enter','lock','outline')}</details>`}</div>`,'small');
 }
@@ -182,6 +182,7 @@ document.addEventListener('click',async e=>{
 
  if(a==='connect'||a==='sync')return loadPrivate(b);
  if(a==='leave'){if(!saving)await signOut();return}
+ if(a==='changePass'||a==='resetClient')return passwordPanel(a==='resetClient');
  if(a==='settings')return settings();
  if(a==='print')return window.print();
  if(a==='backup')return downloadFile(new Blob([JSON.stringify({surveyDiary:1,entries},null,2)],{type:'application/json'}),'Survey-Diary-'+indiaDate()+'.json');

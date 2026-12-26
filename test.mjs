@@ -82,6 +82,7 @@ const invite=randomBytes(32).toString('hex'),sha=s=>createHash('sha256').update(
 for(const [login,key] of [['sushanth',a],['prashanth',b]])db.prepare('INSERT INTO book_invites VALUES(?,?,?)').run(login,sha(invite),sha(key));
 const auth=worker;
 const call=(url,cookie='',body)=>auth.fetch(new Request('https://example.org/api/'+url,{headers:{cookie,'Content-Type':'application/json'},method:body?'POST':'GET',body:body&&JSON.stringify(body)}),env);
+const savedLogins={};
 for(const login of ['sushanth','prashanth']){
  const args={login,password:sha(randomBytes(32)),remember:true};
  assert.equal((await call('login','',{...args,setup:'wrong'})).status,401);
@@ -94,6 +95,23 @@ for(const login of ['sushanth','prashanth']){
  assert.equal((await call('surveys',cookie)).status,200);
  assert.equal((await call('logout',cookie,{})).status,200);
  assert.equal((await call('session',cookie)).status,401);
- assert.equal((await call('login','',args)).status,200);
+ const signed=await call('login','',args);assert.equal(signed.status,200);savedLogins[login]={args,cookie:signed.headers.get('Set-Cookie').split(';')[0]};
 }
 console.log('Setup, reuse rejection, login, remember me and logout passed');
+const owner=savedLogins.sushanth,client=savedLogins.prashanth;
+const issue=acct=>call('login',acct.cookie,{...acct.args,issue:true});
+assert.equal((await issue(client)).status,403);
+const expired=(await (await issue(owner)).json()).code;
+db.exec("UPDATE book_resets SET expires=0");
+const reset=code=>call('login','',{login:'prashanth',password:sha('new credential'),reset:code});
+assert.equal((await reset(expired)).status,401);
+const code=(await (await issue(owner)).json()).code;
+assert.equal((await reset(code)).status,200);
+assert.equal((await reset(code)).status,401);
+assert.equal((await call('session',client.cookie)).status,401);
+assert.equal((await call('login','',client.args)).status,401);
+assert.equal((await call('session',owner.cookie)).status,200);
+assert.equal((await call('login',owner.cookie,{...owner.args,change:sha('replacement')})).status,200);
+assert.equal((await call('session',owner.cookie)).status,401);
+assert.equal((await call('login','',{login:'sushanth',password:sha('replacement')})).status,200);
+console.log('Verified reset permissions, expiry, single use, session revocation and change password');

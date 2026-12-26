@@ -31,3 +31,9 @@ The app uses the Prashanth SurveyBook name and a personalized greeting. An optio
 The Forest Emerald interface includes a dismissible once-per-tab welcome, Soft Emerald buttons, connected timelines, swipeable weeks with completion markers, animated counts, and feedback after successful completion. Reduced motion skips the entrance and celebrations. Open an existing sketch to zoom or share it on supported devices. Use the edit control to replace or remove it. PDF preview uses the browser viewer, with download available separately.
 
 Field weather is optional. Only pressing the location or refresh button requests device location and sends coordinates rounded to two decimals to Open-Meteo. The displayed forecast is for the current device area, with a timestamp in IST and the highest hourly precipitation probability for the next three forecast hours. Results are kept in memory. No survey records are sent. Check Open-Meteo usage terms before commercial deployment. The demo uses the same opt-in weather request.
+
+## Password help
+
+Both users can change their password under Diary settings. Sushanth can generate a one-time 15-minute reset link for Prashanth after confirming his own password. A new link supersedes any previous link. Changing a password ends that account’s prior sessions.
+
+For owner recovery, the verified Cloudflare account administrator can generate a fresh random 32-byte token encoded as lowercase hex, store only the SHA-256 hex digest of the token text in book_resets for login sushanth with expires set to unixepoch()+900, and privately deliver the production URL with fragment #reset=sushanth.TOKEN. Keep the original invitation and access mapping unchanged.
