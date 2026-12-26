@@ -33,7 +33,7 @@ const addBtn=()=>btn('add','add','plus','primary');
 const get=id=>entries.find(s=>s.id===id);
 const sorted=arr=>arr.sort((a,b)=>a.time.localeCompare(b.time));
 const count=n=>n+' '+t(n===1?'one':'few');
-const status=s=>`<span class="tag ${s.done?'green':''}">${ic(s.done?'done':'time',15)}${t(s.done?'done':'pending')}</span>`;
+const status=s=>`<span class="tag ${s.done?'green':needsMap(s)?'amberMap':''}">${ic(s.done?'done':'time',15)}${t(phase(s))}</span>`;
 const info=(icon,val)=>val?`<span class="info">${ic(icon,17)}${esc(val)}</span>`:'';
 const title=()=>day===indiaDate()?t('title'):day===shift(indiaDate(),1)?t('tomorrow'):t('schedule');
 function toast(k){let host=over.open?over:modal.open?modal:document.body;const el=$('toasts');host.append(el);el.textContent=t(k);el.classList.add('visible');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>el.classList.remove('visible'),2700)}
@@ -47,12 +47,12 @@ function render(){
  document.documentElement.lang=lang?'kn-IN':'en-IN';
  document.title=t('brand')+' · '+t(page);
  $('head').innerHTML=`<div class="desktopBrand"><button class="brand" data-a="home"><img src="mark.svg" alt=""><span>${t('brand')}</span></button></div>
- <nav class="sideNav">${navButton('diary','home','home')}${navButton('all','cal')}${navButton('locations','pin')}${navButton('sketch','sketch')}${navButton('reports','chart')}</nav>
+ <nav class="sideNav">${navButton('diary','home','home')}${navButton('all','cal')}${navButton('locations','pin')}${mapMenu()}${navButton('sketch','sketch')}${navButton('reports','chart')}</nav>
  <div class="sideFoot">${btn('settings','settings','settings','sideSettings')}${btn('theme',dark?'light':'night',dark?'pm':'moon','sideSettings')}</div>
  <div class="mobileHead"><button class="brand" data-a="home"><img src="mark.svg" alt=""><span>${t('brand')}</span></button><div class="tools">${ib('theme',dark?'light':'night',dark?'pm':'moon')}${ib('settings','settings')}</div></div>
  <nav class="bottomNav">${navButton('diary','home','home')}${navButton('all','cal','surveysShort')}${btn('add','addShort','plus','navAdd','aria-label="'+t('add')+'"')}${navButton('locations','pin')}${btn('moreNav','moreOptions','more','')}</nav>`;
  $('app').className='wrap';
- $('app').innerHTML=`<div class="topLine"><div class="pageCrumb">${t(page==='diary'?'fieldDiary':page)}</div><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div></div>`+storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():page==='locations'?locations():page==='reports'?reports():archive());
+ $('app').innerHTML=`<div class="topLine"><div class="pageCrumb">${t(page==='diary'?'fieldDiary':page)}</div><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div></div>`+storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='nakshe'?mapQueue():page==='diary'?planner():page==='locations'?locations():page==='reports'?reports():archive());
  if(page==='all'||page==='sketch')results();else thumbs();
  enhanceField();
 }
@@ -62,13 +62,14 @@ function weekStrip(){
 }
 function statTile(label,value,icon,color){return `<div class="statTile"><div class="statIcon ${color}">${ic(icon,22)}</div><div><span>${t(label)}</span><b>${value}</b></div></div>`}
 function planner(){
- const list=sorted(entries.filter(s=>s.date===day)),n=list.length,done=list.filter(s=>s.done).length,pending=list.filter(s=>!s.done),next=pending.find(s=>day!==indiaDate()||s.time>=istClock())||pending[0],percent=n?Math.round(done*100/n):0;
+ const list=sorted(entries.filter(s=>s.date===day)),n=list.length,done=list.filter(s=>s.done).length,pending=list.filter(needsVisit),next=pending.find(s=>day!==indiaDate()||s.time>=istClock())||pending[0],percent=n?Math.round(done*100/n):0;
  const monthEntries=entries.filter(s=>s.date.slice(0,7)===day.slice(0,7));
  return `<div class="dashboardTitle"><div class="ownerWelcome"><div class="ownerPortrait"><img src="prashanth-portrait.webp" onerror="this.onerror=null;this.src='mark.svg'" width="112" height="112" alt="${t('ownerPortrait')}" decoding="async"></div><div class="ownerGreeting"><h1>${greetingText()}</h1><p>${fmtDate(indiaDate())}</p></div></div><div class="desktopAdd">${addBtn()}</div></div>
  <section class="hero ${timeTheme()} ${motionPaused?'motionPaused':''}"><div class="heroLandscape"></div><div class="heroFog" aria-hidden="true"></div><div class="surveyEffects" aria-hidden="true"><div class="scanField"><span class="scanLine"></span><i></i><i></i><i></i><i></i></div><span class="surveyBeam"></span><span class="surveyOrbit"></span></div><button type="button" data-a="motion" class="motionControl" aria-label="${t(motionPaused?'playMotion':'pauseMotion')}" title="${t(motionPaused?'playMotion':'pauseMotion')}" aria-pressed="${motionPaused}">${ic(motionPaused?'play':'pause',17)}</button><div class="heroText"><span class="heroLabel">${ic('pin',16)}${t('fieldDiary')}</span><h2>${title()}</h2>
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
- <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t('allDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
- <div class="statGrid">${statTile('total',n,'plot','gold')}${statTile('done',done,'done','green')}${statTile('left',n-done,'time','amber')}</div>
+ <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t(done===n?'allDone':'fieldDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
+ <div class="statGrid visitStats">${statTile('total',n,'plot','gold')}${statTile('surveyDue',pending.length,'time','amber')}<button class="mapTile" data-a="nakshe">${statTile('nakshe',list.filter(needsMap).length,'sketch','amber')}</button>${statTile('done',done,'done','green')}</div>
+ ${entries.some(needsMap)?'<div class="toolRow"><button data-a="nakshe" class="amberMap">'+t('nakshe')+' · '+t('allDates')+' <b class="mapCount">'+entries.filter(needsMap).length+'</b></button></div>':''}
  ${fieldTools(next,pending)}<div id="forecast"></div><div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
  const group=list.filter(s=>(s.time<'12:00')===(!i));
  return group.length?`<div class="period timeline"><div class="groupTitle ${k}">${ic(k,24)}<h2>${t(k)}</h2><span class="count">${group.length}</span><i></i></div>
@@ -82,7 +83,7 @@ function card(s,isNext=false){
  return `<article class="visit ${s.done?'finished':''} ${isNext?'nextVisit':''}" data-id="${esc(s.id)}"><div class="visitTime"><b>${h}</b><span>${amp}</span><i></i></div><div class="visitBody"><button class="cardMain" data-a="detail"><span class="visitContent">${isNext?`<span class="nextLabel">${t('upcoming')}</span>`:''}<span class="rowTitle"><b>${esc(activeField(s,'village'))}</b>${status(s)}</span>
  <span class="meta">${info('user',name)}${info('plot',s.sy?t('number')+' '+s.sy:'')}</span>
  <span class="meta purpose">${info('sketch',t(s.purpose))}</span></span></button>
- <div class="cardActions">${callAction(s)}${mapAction(s)}${btn('moveVisit','reschedule','cal','quickAction')}${!s.done?btn('toggle','completeShort','check','quickAction finishAction'):''}</div></div>
+ <div class="cardActions">${callAction(s)}${mapAction(s)}${btn('moveVisit','reschedule','cal','quickAction')}${!s.done?btn('toggle',needsMap(s)?'finishMap':'completeShort','check','quickAction finishAction'):''}</div></div>
  <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}" >${s.art?artCanvas(s):ic('upload',22)+'<span>'+t('newSketch')+'</span>'}</button>
  ${ib('menu','more','more')}</article>`;
 }
@@ -116,13 +117,13 @@ function empty(k,hint=''){return `<section class="panel empty">${ic(page==='sket
 function archive(){
  return `<div class="archiveHead"><h1>${t(page)}</h1>${addBtn()}</div><div class="filters">
  <label class="search">${ic('search')}<input id="search" type="search" aria-label="${t('find')}" placeholder="${t('find')}" value="${esc(query)}"></label>
- <select id="filter" aria-label="${t('status')}">${['any','pending','done'].map(k=>`<option value="${k}" ${filter===k?'selected':''}>${t(k)}</option>`).join('')}</select></div><div id="results"></div>`
+ <select id="filter" aria-label="${t('status')}">${['any','pending','nakshe','done'].map(k=>`<option value="${k}" ${filter===k?'selected':''}>${t(k)}</option>`).join('')}</select></div><div id="results"></div>`
 }
 function results(){
  const q=query.trim().toLocaleLowerCase();
- const matches=entries.filter(s=>(page!=='sketch'||s.art)&&(filter==='any'||s.done===(filter==='done'))&&[s.village,s.villageKn,s.sy,s.applicant,s.applicantKn,s.landmark,s.notes,s.notesKn,s.contact,s.date,...copy[s.purpose]].join(' ').toLocaleLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time));
+ const matches=entries.filter(s=>(page!=='sketch'||s.art)&&(filter==='any'||phase(s)===filter)&&[s.village,s.villageKn,s.sy,s.applicant,s.applicantKn,s.landmark,s.notes,s.notesKn,s.contact,s.date,...copy[s.purpose]].join(' ').toLocaleLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time));
  const groups=Map.groupBy?Map.groupBy(matches,s=>s.date):matches.reduce((m,s)=>m.set(s.date,[...(m.get(s.date)||[]),s]),new Map());
- $('results').innerHTML=matches.length?[...groups].map(([date,items])=>`<section class="period"><div class="groupTitle"><button data-a="day" data-day="${date}">${ic('cal')}${fmtDate(date)}</button><i></i></div><div class="${page==='sketch'?'gallery':'list'}">${page==='sketch'?items.map(s=>`<article data-id="${s.id}" class="panel artCard"><button data-a="quickSketch" class="gridpaper">${artCanvas(s)}</button><button data-a="detail"><b>${esc(activeField(s,'village'))}</b><span>${esc([activeField(s,'applicant'),s.sy?t('number')+' '+s.sy:''].filter(Boolean).join(' · '))}</span></button></article>`).join(''):items.map(card).join('')}</div></section>`).join(''):empty(q||filter!=='any'?'noMatch':page==='sketch'?'noArt':'noSurveys');
+ $('results').innerHTML=matches.length?[...groups].map(([date,items])=>`<section class="period"><div class="groupTitle"><button data-a="day" data-day="${date}">${ic('cal')}${fmtDate(date)}</button><i></i></div><div class="${page==='sketch'?'gallery':'list'}">${page==='sketch'?items.map(s=>`<article data-id="${s.id}" class="panel artCard"><button data-a="quickSketch" class="gridpaper">${artCanvas(s)}</button><button data-a="detail"><b>${esc(activeField(s,'village'))}</b><span>${esc([activeField(s,'applicant'),s.sy?t('number')+' '+s.sy:''].filter(Boolean).join(' · '))}</span></button></article>`).join(''):items.map(x=>card(x)).join('')}</div></section>`).join(''):empty(q||filter!=='any'?'noMatch':page==='sketch'?'noArt':'noSurveys');
  thumbs();
 }
 function detail(s){
@@ -134,11 +135,11 @@ function detail(s){
  ${s.art?`<button data-a="quickSketch" class="gridpaper detailArt" aria-label="${t('editSketch')}">${artCanvas(s)}</button>`:''}
  <div class="detailQuick">${callAction(s)}${mapAction(s)}</div><div class="sideActions">${btn('quickSketch',s.art?'editSketch':'newSketch','upload','link')}${s.art?ib('getArt','getArt','download'):''}</div>
  ${s.sample?'<span class="sample">'+t('sample')+'</span>':''}</div>
- <footer>${ib('delete','delete','remove')}${btn('edit','edit','edit','outline')}${btn('toggle',s.done?'reopen':'complete',s.done?'time':'check','primary')}</footer>`,'detail');
+ <footer>${ib('delete','delete','remove')}${btn('edit','edit','edit','outline')}${btn('toggle',s.done?'reopen':needsMap(s)?'finishMap':'measureAction',s.done?'time':'check','primary')}</footer>`,'detail');
  thumbs()
 }
 function menu(s){
- currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':'complete',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
+ currentId=s.id;show(modal,`${topbar('more')}<div class="actions"><h3>${esc(activeField(s,'village'))} · ${timeStr(s.time).join(' ')}</h3>${btn('toggle',s.done?'reopen':needsMap(s)?'finishMap':'measureAction',s.done?'time':'done')}${btn('edit','edit','edit')}${btn('quickSketch',s.art?'editSketch':'newSketch','upload')}${btn('delete','delete','remove','danger')}</div>`,'small')
 }
 function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
@@ -161,10 +162,10 @@ document.addEventListener('click',async e=>{
  if(a==='home'||a==='today'){if(a==='home')page='diary';pickDay(indiaDate());return}
  if(a==='motion'){motionToggle();return}
  if(a==='theme'){dark=!dark;try{localStorage.setItem('survey-theme',dark?'dark':'light')}catch{}render();return}
- if(a==='moreNav')return show(modal,topbar('moreOptions')+'<div class="actions">'+btn('sketch','sketch','sketch')+btn('reports','reports','chart')+btn('settings','settings','settings')+'</div>','small');
+ if(a==='moreNav')return show(modal,topbar('moreOptions')+'<div class="actions">'+mapMenu()+btn('sketch','sketch','sketch')+btn('reports','reports','chart')+btn('settings','settings','settings')+'</div>','small');
  if(a==='weekPrev'||a==='weekNext')return pickDay(shift(day,a==='weekNext'?7:-7));
  if(a==='reportPrev'||a==='reportNext'){const d=parseDay(month);d.setUTCMonth(d.getUTCMonth()+(a==='reportNext'?1:-1));month=asDay(d);return render()}
- if(['diary','all','sketch','locations','reports','reset'].includes(a)){
+ if(['diary','all','sketch','locations','reports','nakshe','reset'].includes(a)){
  if(modal.open)modal.close();
  if(a!=='reset')page=a;query='';filter='any';render();window.scrollTo(0,0);return}
  if(a==='day')return pickDay(b.dataset.day);
@@ -197,7 +198,13 @@ document.addEventListener('click',async e=>{
  if(a==='detail')return detail(s);
  if(a==='menu')return menu(s);
  if(a==='edit')return editor(s);
- if(a==='toggle')return writeList(entries.map(x=>x.id===id?{...s,done:!s.done}:x),s.done?'saved':'done');
+ if(a==='attachMap'){currentId=id;return openUpload(s.art,false)}
+ if(a==='toggle'&&needsVisit(s))return measureChoice(s);
+ if(['toggle','measureOnly','bothDone'].includes(a)){
+ const done=a!=='measureOnly'&&!s.done;
+ const measuredOn=s.done?null:s.measuredOn||indiaDate();
+ return writeList(entries.map(x=>x.id===id?{...s,done,measuredOn}:x),done?'done':'saved')
+ }
  if(a==='delete')return confirmAction('sure','destroy','delete');
  if(a==='destroy')return writeList(entries.filter(x=>x.id!==id),'deleted');
  if(a==='quickSketch'){currentId=id;return s.art?viewSketch(s):openUpload(null,false)}

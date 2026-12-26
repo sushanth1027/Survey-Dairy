@@ -1107,3 +1107,19 @@ button.fieldMint,.fieldPanel a.quickAction,.moveLine{background:#def0e5;color:#1
 #checks label{display:flex;align-items:center;gap:12px;min-height:46px}#checks input{width:21px;height:21px;accent-color:#17684f}#checks{margin-bottom:15px}
 #undoVisit{position:fixed;z-index:9999;top:12px;left:50%;transform:translateX(-50%);max-width:90vw;background:#113b2b;color:white;box-shadow:0 6px 22px #0003;overflow-wrap:anywhere}
 @media print{.plannerTools,#undoVisit{display:none}}
+
+.mapQueue{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.mapJob{padding:22px;overflow-wrap:anywhere}.mapJob p{margin:8px 0 14px}
+.mapTitle{display:block;font-size:21px;font-weight:800;text-align:left;color:inherit;background:none;padding:0;margin-top:14px;overflow-wrap:anywhere;white-space:normal}
+.mapAge,.mapCount,.tag.amberMap,button.amberMap{background:#fff0bd;color:#714207;border-radius:16px}
+.mapAge,.mapCount{display:inline-block;padding:5px 10px;font-size:13px;font-weight:750}
+.mapAge.soon,.mapCount,.tag.amberMap{background:#ffdeb5;color:#873600}.mapAge.late{background:#ffdedb;color:#98271e}
+.mapMenu{display:flex;align-items:center;gap:7px;white-space:normal}
+.mapCount{margin-left:auto}
+.statGrid.visitStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mapTile{background:none;padding:0;text-align:left;color:inherit;display:grid;white-space:normal}
+.mapTile .statTile{border:1px solid #e8a44b}
+.mapTile .statTile span{white-space:normal}
+@media(max-width:1150px){.statGrid.visitStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.pulseMap{animation:mapPop .65s ease-out 2}}
+@keyframes mapPop{50%{transform:scale(1.13);box-shadow:0 0 0 5px #ed942633}}

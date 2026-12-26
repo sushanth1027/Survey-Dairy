@@ -10,7 +10,7 @@ function editor(s){
  ${field('village','required autocomplete="off"',undefined,'wide')}
  ${field('applicant','autocomplete="off"')}${field('contact','type="tel" inputmode="tel"')}
  ${field('sy','placeholder="42/3"')}${select('purpose',types,s?.purpose)}
- ${field('landmark')}${select('status',['pending','done'],s?.done?'done':'pending')}
+ ${field('landmark')}${select('status',['pending','nakshe','done'],phase(s||{}))}
  <div class="wide gpsField"><label>${t('gps')}<input name="gps" value="${esc(s?.gps||'')}" placeholder="12.9141, 74.8560" maxlength="64"></label><p>${t('gpsHint')}</p><button class="outline" id="locate" type="button">${ic('target',18)}${t('captureGPS')}</button></div>
  <label class="wide">${t('notes')}<textarea name="notes" rows="2" maxlength="5000" placeholder="${t('noteHint')}">${esc(activeField(s||{},'notes'))}</textarea></label>
  <div class="wide" id="draft"></div></div>
@@ -27,6 +27,7 @@ function editor(s){
  if(val.gps.trim())val.gps=gpsPair(val.gps).join(', ');
  if(!val.village.trim()){f.elements.village.setCustomValidity(t('required'));return f.reportValidity()}
  const rec={...(s||{}),id:s?.id||newId(),art:draftArt,done:val.status==='done'};
+ rec.measuredOn=val.status==='pending'?null:s?.measuredOn||indiaDate();
  delete val.status;
  for(let [key,v] of Object.entries(val)){
  v=v.trim();

@@ -64,3 +64,13 @@ for(const size of [10,15]){
  console.log(size+' MiB round trip OK');
 }
 assert.equal((await request(a)).rows.find(x=>x.id===gps.id).contacted,true);
+const measured={...record,id:crypto.randomUUID(),measuredOn:'2026-12-20'};
+await request(a,'PUT',measured);
+const backlog=async()=> (await request(a)).rows.filter(x=>!x.done&&x.measuredOn);
+assert.equal((await backlog())[0].measuredOn,measured.measuredOn);
+await request(a,'PUT',{...measured,version:1,measuredOn:'2026-02-31'},400);
+await request(a,'PUT',{...measured,version:1,art:doc.art});
+assert.equal((await backlog()).length,1);
+await request(a,'PUT',{...(await backlog())[0],done:true});
+assert.equal((await backlog()).length,0);
+console.log('Nakshe status, dates, attachment and completion passed');

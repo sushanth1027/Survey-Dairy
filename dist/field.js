@@ -18,7 +18,7 @@ function dayMarks(key){
  const items=entries.filter(s=>s.date===key);
  if(!items.length)return '';
  const done=items.filter(s=>s.done).length;
- const label=done+' '+t('done')+', '+(items.length-done)+' '+t('pending');
+ const label=done+' '+t('done')+', '+items.filter(needsVisit).length+' '+t('pending')+', '+items.filter(needsMap).length+' '+t('nakshe');
  return 'data-state="'+(done===0?'pending':done===items.length?'done':'both')+'" title="'+esc(label)+'" aria-description="'+esc(label)+'"';
 }
 let lastStats='';
@@ -221,7 +221,7 @@ function openField(s){
  checks.onchange();
 }
 function carryList(){
- show(modal,topbar('carry')+'<div class="inner">'+fmtDate(shift(indiaDate(),1))+sorted(entries.filter(x=>!x.done&&x.date===indiaDate())).map(x=>'<button class="moveLine" data-a="moveNext" data-id="'+esc(x.id)+'">'+esc(activeField(x,'village'))+' · '+timeStr(x.time).join(' ')+ic('arrow',18)+'</button>').join('')+'</div>','small')
+ show(modal,topbar('carry')+'<div class="inner">'+fmtDate(shift(indiaDate(),1))+sorted(entries.filter(x=>needsVisit(x)&&x.date===indiaDate())).map(x=>'<button class="moveLine" data-a="moveNext" data-id="'+esc(x.id)+'">'+esc(activeField(x,'village'))+' · '+timeStr(x.time).join(' ')+ic('arrow',18)+'</button>').join('')+'</div>','small')
 }
 function freeSlot(s,d,h){return !entries.some(x=>x.id!==s.id&&x.date===d&&x.time===h)}
 function moveOptions(s,nextOnly){
@@ -287,4 +287,31 @@ async function transferParts(payload,raw,key){
    meter.value=part+1;
   }
  }finally{panel.close();panel.remove()}
+}
+
+Object.assign(copy,{
+ nakshe:['Nakshe pending','ನಕ್ಷೆ ಬಾಕಿ'],surveyDue:['Survey pending','ಸರ್ವೆ ಬಾಕಿ'],allDates:['All dates','ಎಲ್ಲಾ ದಿನಾಂಕಗಳು'],
+ measured:['Measured on','ಅಳತೆ ಮಾಡಿದ ದಿನಾಂಕ'],measureAction:['Complete measurement','ಅಳತೆ ಪೂರ್ಣಗೊಳಿಸಿ'],
+ measureOnly:['Measurement done · Nakshe pending','ಅಳತೆ ಪೂರ್ಣ · ನಕ್ಷೆ ಬಾಕಿ'],bothDone:['Measurement and Nakshe completed','ಅಳತೆ ಮತ್ತು ನಕ್ಷೆ ಪೂರ್ಣ'],
+ finishMap:['Mark Nakshe complete','ನಕ್ಷೆ ಪೂರ್ಣಗೊಂಡಿದೆ'],attachMap:['Upload Nakshe','ನಕ್ಷೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ'],
+ clearMaps:['No pending sketches','ಬಾಕಿ ನಕ್ಷೆಗಳಿಲ್ಲ'],fieldDone:['Field visits complete','ಸ್ಥಳ ಭೇಟಿಗಳು ಪೂರ್ಣ'],mapReady:['Sketch uploaded','ನಕ್ಷೆ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ']
+});
+const needsMap=s=>!s.done&&!!s.measuredOn;
+const needsVisit=s=>!s.done&&!s.measuredOn;
+const phase=s=>s.done?'done':needsMap(s)?'nakshe':'pending';
+function mapMenu(){
+ const n=entries.filter(needsMap).length;
+ return '<button data-a="nakshe" class="mapMenu '+(page==='nakshe'?'active':'')+'">'+ic('sketch',18)+t('nakshe')+'<b class="mapCount '+(n?'pulseMap':'')+'">'+n+'</b></button>'
+}
+function mapQueue(){
+ const rows=entries.filter(needsMap).sort((a,b)=>a.measuredOn.localeCompare(b.measuredOn));
+ return '<div class="archiveHead"><div><h1>'+t('nakshe')+' · '+rows.length+'</h1><p>'+t('allDates')+'</p></div></div><div class="mapQueue">'+(rows.length?rows.map(s=>{
+ const days=Math.max(0,Math.round((parseDay(indiaDate())-parseDay(s.measuredOn))/86400000));
+ const age=lang?days+' ದಿನ ಬಾಕಿ':days===0?'Measured today':days+' day'+(days===1?'':'s')+' pending';
+ return '<article class="panel mapJob" data-id="'+esc(s.id)+'"><span class="mapAge '+(days>7?'late':days>3?'soon':'')+'">'+age+'</span><button class="mapTitle" data-a="detail">'+esc(activeField(s,'village'))+' ↗</button><p>'+esc([activeField(s,'applicant'),s.sy?t('number')+' '+s.sy:''].filter(Boolean).join(' · '))+'</p><p>'+t('measured')+' · '+fmtDate(s.measuredOn)+'</p><div class="toolRow">'+(s.art?btn('quickSketch','editSketch','sketch','outline'):'')+btn('attachMap','attachMap','upload','fieldMint')+btn('toggle','finishMap','check','primary')+'</div></article>'
+ }).join(''):empty('clearMaps'))+'</div>'
+}
+function measureChoice(s){
+ currentId=s.id;
+ show(modal,topbar('measureAction')+'<div class="inner"><h3>'+esc(activeField(s,'village'))+'</h3>'+btn('measureOnly','measureOnly','time','moveLine amberMap')+btn('bothDone','bothDone','check','moveLine')+'</div>','small')
 }
