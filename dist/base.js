@@ -43,7 +43,7 @@ Object.assign(icons,{
 });
 const copy={
  share:['Share the prototype','ಮಾದರಿ ಹಂಚಿಕೊಳ್ಳಿ'],demoText:['Send this HTML file to try the diary in a browser. It includes only the original sample visits. Your saved entries and edits stay here.','ಡೈರಿಯನ್ನು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಲು ಈ HTML ಫೈಲ್ ಕಳುಹಿಸಿ. ಇದರಲ್ಲಿ ಮೂಲ ಮಾದರಿ ಭೇಟಿಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ನೀವು ಉಳಿಸಿದ ವಿವರಗಳು ಮತ್ತು ಬದಲಾವಣೆಗಳು ಇಲ್ಲಿಯೇ ಇರುತ್ತವೆ.'],sendDemo:['Download demo','ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
- brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketch files','ರೇಖಾಚಿತ್ರಗಳು'],
+ brand:['Prashanth SurveyBook','ಪ್ರಶಾಂತ್ ಸರ್ವೆಬುಕ್'], ownerName:['Prashanth','ಪ್ರಶಾಂತ್'], ownerPortrait:['Professional portrait of Prashanth','ಪ್ರಶಾಂತ್ ಅವರ ವೃತ್ತಿಪರ ಭಾವಚಿತ್ರ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketch files','ರೇಖಾಚಿತ್ರಗಳು'],
  settings:['Diary settings','ಡೈರಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು'], title:['Today’s schedule','ಇಂದಿನ ವೇಳಾಪಟ್ಟಿ'],schedule:['Survey schedule','ಸರ್ವೆ ವೇಳಾಪಟ್ಟಿ'],today:['Today','ಇಂದು'],tomorrow:['Tomorrow’s schedule','ನಾಳೆಯ ವೇಳಾಪಟ್ಟಿ'],
  add:['Add survey','ಸರ್ವೆ ಸೇರಿಸಿ'],am:['Morning','ಬೆಳಿಗ್ಗೆ'],pm:['Afternoon','ಮಧ್ಯಾಹ್ನ'], done:['Completed','ಪೂರ್ಣಗೊಂಡಿದೆ'],pending:['Scheduled','ನಿಗದಿಯಾಗಿದೆ'],
  progress:['Daily progress','ದಿನದ ಪ್ರಗತಿ'],total:['Total surveys','ಒಟ್ಟು ಸರ್ವೆಗಳು'],few:['surveys','ಸರ್ವೆಗಳು'],one:['survey','ಸರ್ವೆ'],left:['Remaining','ಬಾಕಿ'], number:['Sy. No.','ಸ. ನಂ.'],

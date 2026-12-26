@@ -979,3 +979,36 @@ html[data-theme=dark] .hero.night .heroLandscape{filter:brightness(.42) saturate
  .hero{padding:10px 0;background:white}
  .heroLandscape,.heroFog,.surveyEffects,.motionControl{display:none!important}
 }
+
+/* Personalized SurveyBook identity. Existing color palette and navigation stay intact. */
+.desktopBrand .brand{align-items:center;width:100%;gap:10px;letter-spacing:-.035em;font-size:1.16rem}
+.brand img{flex:none}
+.desktopBrand .brand span{min-width:0;line-height:1.18}
+.ownerWelcome{display:flex;align-items:center;gap:19px;min-width:0;flex:1}
+.ownerPortrait{flex:none;width:90px;height:90px;box-sizing:border-box;border-radius:25px;padding:3px;background:linear-gradient(145deg,#e5cb88,#9eaf80 58%,#dbe5cf);box-shadow:0 5px 18px #173c2b20}
+.ownerPortrait img{display:block;width:100%;height:100%;border-radius:22px;object-fit:cover;object-position:center 39%;background:#214d3a}
+.ownerGreeting{min-width:0}
+.ownerGreeting h1{line-height:1.13;overflow-wrap:normal;text-wrap:balance}
+.dashboardTitle{align-items:center}
+.dashboardTitle .desktopAdd{flex:none}
+html[data-theme=dark] .ownerPortrait{box-shadow:0 5px 18px #0004}
+@media(max-width:850px){
+ #head .mobileHead .brand{min-width:0;flex:1;white-space:normal;gap:8px;letter-spacing:-.035em;font-size:1.09rem;line-height:1.12}
+ #head .mobileHead .brand span{min-width:0}
+ #head .mobileHead .tools{flex:none}
+ .ownerWelcome{gap:13px}
+ .ownerPortrait{width:74px;height:74px;padding:2px;border-radius:20px}
+ .ownerPortrait img{border-radius:18px}
+ .ownerGreeting h1{font-size:clamp(1.35rem,4.8vw,1.75rem);text-wrap:pretty}
+ .ownerGreeting p{line-height:1.4}
+}
+@media(max-width:365px){
+ #head .mobileHead .brand{font-size:.97rem;gap:6px}
+ #head .mobileHead .brand img{width:31px;height:31px}
+ .ownerWelcome{gap:10px}
+ .ownerPortrait{width:65px;height:65px;border-radius:18px}
+ .ownerPortrait img{border-radius:16px}
+ .ownerGreeting h1{font-size:1.3rem}
+ .ownerGreeting p{font-size:.76rem}
+}
+@media print{.ownerPortrait{display:none}}

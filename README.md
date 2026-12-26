@@ -1,4 +1,4 @@
-# Survey Diary · ಸರ್ವೆ ಡೈರಿ
+# Prashanth SurveyBook · ಪ್ರಶಾಂತ್ ಸರ್ವೆಬುಕ್
 
 A field visit planner in English and Kannada. Choose a day, record the village and survey number, and upload a JPG, PNG or PDF sketch. The planner groups visits by morning and afternoon using Indian Standard Time.
 
@@ -28,3 +28,7 @@ The redesigned app includes a responsive forest-green dashboard, dark mode, a we
 ## Mobile motion update
 
 The Forest Emerald palette stays unchanged. The hero adds a lightweight WebP panorama, subtle landscape movement, animated parcel scan, rotating beam, time-of-day lighting, and a pause/play control. It respects reduced-motion preferences and pauses when the tab is hidden. The mobile interface uses larger touch targets, a persistent Add button, and bottom-sheet dialogs. Cloud sync remains optional under Diary settings; the main screen shows storage status only. No database schema or authentication changes are required.
+
+## Personalized branding
+
+The app uses the Prashanth SurveyBook name and a personalized greeting. An optional deployment-only portrait may be provided in dist/prashanth-portrait.webp; the public repository and portable demo use the neutral mark fallback. The website-specific portrait is not tracked in public source control. For an explicitly approved portrait-bearing deployment demo, run INCLUDE_OWNER_PORTRAIT=1 node build-demo.mjs. The existing URL, local storage keys, and database are unchanged.

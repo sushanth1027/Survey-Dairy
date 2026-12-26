@@ -14,7 +14,7 @@ function updateHeroClock(){
  const hero=document.querySelector('.hero');
  if(!hero)return;
  hero.classList.remove('night','morning','evening','day');hero.classList.add(timeTheme());
- const heading=document.querySelector('.dashboardTitle h1');if(heading)heading.textContent=t(greeting());
+ const heading=document.querySelector('.dashboardTitle h1');if(heading)heading.textContent=greetingText();
 }
 function applyTheme(){document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name=theme-color]').content=dark?'#122620':'#f3f6ef'}
 function gpsPair(value){const parts=String(value||'').trim().split(/\s*,\s*/);if(parts.length!==2||parts.some(p=>!p||!Number.isFinite(Number(p))))return null;const [lat,lon]=parts.map(Number);return Math.abs(lat)<=90&&Math.abs(lon)<=180?[lat,lon]:null}
@@ -23,6 +23,7 @@ function mapAction(s){return '<a class="quickAction" target="_blank" rel="noopen
 function callAction(s){return /^[+0-9 ()-]{3,30}$/.test(s.contact||'')?'<a class="quickAction" href="tel:'+esc(s.contact)+'">'+ic('phone',16)+t('call')+'</a>':''}
 function istClock(){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}
 function greeting(){const h=Number(istClock().slice(0,2));return h<12?'goodMorning':h<17?'goodAfternoon':'goodEvening'}
+function greetingText(){return t(greeting())+', '+t('ownerName')}
 function timeTheme(){const h=Number(istClock().slice(0,2));return h<6||h>=19?'night':h<11?'morning':h>=16?'evening':'day'}
 function navButton(k,icon,label=k){return btn(k,label,icon,k===page?'active':'',k===page?'aria-current="page"':'')}
 
@@ -48,7 +49,7 @@ function render(){
  $('head').innerHTML=`<div class="desktopBrand"><button class="brand" data-a="home"><img src="mark.svg" alt=""><span>${t('brand')}</span></button></div>
  <nav class="sideNav">${navButton('diary','home','home')}${navButton('all','cal')}${navButton('locations','pin')}${navButton('sketch','sketch')}${navButton('reports','chart')}</nav>
  <div class="sideFoot">${btn('settings','settings','settings','sideSettings')}${btn('theme',dark?'light':'night',dark?'pm':'moon','sideSettings')}</div>
- <div class="mobileHead"><button class="brand" data-a="home"><img src="mark.svg" alt="">${t('brand')}</button><div class="tools">${ib('theme',dark?'light':'night',dark?'pm':'moon')}${ib('settings','settings')}</div></div>
+ <div class="mobileHead"><button class="brand" data-a="home"><img src="mark.svg" alt=""><span>${t('brand')}</span></button><div class="tools">${ib('theme',dark?'light':'night',dark?'pm':'moon')}${ib('settings','settings')}</div></div>
  <nav class="bottomNav">${navButton('diary','home','home')}${navButton('all','cal','surveysShort')}${btn('add','addShort','plus','navAdd','aria-label="'+t('add')+'"')}${navButton('locations','pin')}${btn('moreNav','moreOptions','more','')}</nav>`;
  $('app').className='wrap';
  $('app').innerHTML=`<div class="topLine"><div class="pageCrumb">${t(page==='diary'?'fieldDiary':page)}</div><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div></div>`+storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():page==='locations'?locations():page==='reports'?reports():archive());
@@ -62,7 +63,7 @@ function statTile(label,value,icon,color){return `<div class="statTile"><div cla
 function planner(){
  const list=sorted(entries.filter(s=>s.date===day)),n=list.length,done=list.filter(s=>s.done).length,pending=list.filter(s=>!s.done),next=pending.find(s=>day!==indiaDate()||s.time>=istClock())||pending[0],percent=n?Math.round(done*100/n):0;
  const monthEntries=entries.filter(s=>s.date.slice(0,7)===day.slice(0,7));
- return `<div class="dashboardTitle"><div><h1>${t(greeting())}</h1><p>${fmtDate(indiaDate())}</p></div><div class="desktopAdd">${addBtn()}</div></div>
+ return `<div class="dashboardTitle"><div class="ownerWelcome"><div class="ownerPortrait"><img src="prashanth-portrait.webp" onerror="this.onerror=null;this.src='mark.svg'" width="112" height="112" alt="${t('ownerPortrait')}" decoding="async"></div><div class="ownerGreeting"><h1>${greetingText()}</h1><p>${fmtDate(indiaDate())}</p></div></div><div class="desktopAdd">${addBtn()}</div></div>
  <section class="hero ${timeTheme()} ${motionPaused?'motionPaused':''}"><div class="heroLandscape"></div><div class="heroFog" aria-hidden="true"></div><div class="surveyEffects" aria-hidden="true"><div class="scanField"><span class="scanLine"></span><i></i><i></i><i></i><i></i></div><span class="surveyBeam"></span><span class="surveyOrbit"></span></div><button type="button" data-a="motion" class="motionControl" aria-label="${t(motionPaused?'playMotion':'pauseMotion')}" title="${t(motionPaused?'playMotion':'pauseMotion')}" aria-pressed="${motionPaused}">${ic(motionPaused?'play':'pause',17)}</button><div class="heroText"><span class="heroLabel">${ic('pin',16)}${t('fieldDiary')}</span><h2>${title()}</h2>
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
  <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t('allDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
