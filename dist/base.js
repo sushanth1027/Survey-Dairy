@@ -30,6 +30,15 @@ const icons={
  download:'<path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/>'
 };
 const ic=(name,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+Object.assign(icons,{
+ home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>',
+ moon:'<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>',
+ chart:'<path d="M3 3v18h18M7 15v2m5-6v6m5-11v11"/>',
+ navigate:'<path d="m21 3-7 18-3.5-7.5L3 10Z"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+ arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>'
+});
 const copy={
  share:['Share the prototype','ಮಾದರಿ ಹಂಚಿಕೊಳ್ಳಿ'],demoText:['Send this HTML file to try the diary in a browser. It includes only the original sample visits. Your saved entries and edits stay here.','ಡೈರಿಯನ್ನು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಲು ಈ HTML ಫೈಲ್ ಕಳುಹಿಸಿ. ಇದರಲ್ಲಿ ಮೂಲ ಮಾದರಿ ಭೇಟಿಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ನೀವು ಉಳಿಸಿದ ವಿವರಗಳು ಮತ್ತು ಬದಲಾವಣೆಗಳು ಇಲ್ಲಿಯೇ ಇರುತ್ತವೆ.'],sendDemo:['Download demo','ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'],
  brand:['Survey Diary','ಸರ್ವೆ ಡೈರಿ'], diary:['Daily planner','ದಿನದ ಯೋಜನೆ'],all:['All surveys','ಎಲ್ಲಾ ಸರ್ವೆಗಳು'],sketch:['Sketch files','ರೇಖಾಚಿತ್ರಗಳು'],
@@ -53,6 +62,24 @@ const copy={
  error:['Could not save. Check browser storage and try again.','ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಬ್ರೌಸರ್ ಸಂಗ್ರಹಣೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],memory:['Storage unavailable. Changes will last only until this page closes.','ಸಂಗ್ರಹಣೆ ಲಭ್ಯವಿಲ್ಲ. ಪುಟ ಮುಚ್ಚಿದಾಗ ಬದಲಾವಣೆಗಳು ಅಳಿಯುತ್ತವೆ.'],
  print:['Print day’s schedule','ದಿನದ ವೇಳಾಪಟ್ಟಿ ಮುದ್ರಿಸಿ'],required:['Enter a village or place.','ಗ್ರಾಮ ಅಥವಾ ಸ್ಥಳ ನಮೂದಿಸಿ.'],demo:['Sample','ಮಾದರಿ'],offline:['Saved in this browser','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ'],download:['Download diary backup','ಡೈರಿ ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ']
 };
+Object.assign(copy,{
+ home:['Home','ಮುಖಪುಟ'],locations:['Locations','ಸ್ಥಳಗಳು'],reports:['Activity','ಚಟುವಟಿಕೆ'],
+ night:['Dark mode','ರಾತ್ರಿ ಮೋಡ್'],light:['Light mode','ಬೆಳಕಿನ ಮೋಡ್'],
+ goodMorning:['Good morning','ಶುಭೋದಯ'],goodAfternoon:['Good afternoon','ಶುಭ ಮಧ್ಯಾಹ್ನ'],goodEvening:['Good evening','ಶುಭ ಸಂಜೆ'],
+ fieldDiary:['Your field diary','ನಿಮ್ಮ ಕ್ಷೇತ್ರ ಡೈರಿ'], dayPlan:['Daily schedule','ದಿನದ ವೇಳಾಪಟ್ಟಿ'],
+ upcoming:['Next pending survey','ಮುಂದಿನ ಬಾಕಿ ಸರ್ವೆ'],allDone:['Day complete','ದಿನದ ಕೆಲಸ ಪೂರ್ಣ'], noUpcoming:['No pending visits','ಬಾಕಿ ಭೇಟಿಗಳಿಲ್ಲ'],
+ week:['Week of','ವಾರ'],weekPrev:['Previous week','ಹಿಂದಿನ ವಾರ'],weekNext:['Next week','ಮುಂದಿನ ವಾರ'],monthOverview:['Monthly activity','ಮಾಸಿಕ ಚಟುವಟಿಕೆ'],viewReports:['View activity','ಚಟುವಟಿಕೆ ವೀಕ್ಷಿಸಿ'],
+ navigate:['Navigate','ದಾರಿ'],call:['Call','ಕರೆ'],reschedule:['Reschedule','ಮರುನಿಗದಿ'],completeShort:['Complete','ಪೂರ್ಣಗೊಳಿಸಿ'],
+ gps:['GPS coordinates','ಜಿಪಿಎಸ್ ನಿರ್ದೇಶಾಂಕಗಳು'],gpsHint:['Optional · use your current position at the site, or enter latitude, longitude.','ಐಚ್ಛಿಕ · ಸ್ಥಳದಲ್ಲಿನ ನಿಮ್ಮ ಸ್ಥಾನವನ್ನು ಬಳಸಿ ಅಥವಾ ಅಕ್ಷಾಂಶ, ರೇಖಾಂಶ ನಮೂದಿಸಿ.'],
+ captureGPS:['Use my location','ನನ್ನ ಸ್ಥಳ ಬಳಸಿ'],gpsFailed:['Location unavailable. Allow location access or enter coordinates.','ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ. ಅನುಮತಿ ನೀಡಿ ಅಥವಾ ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ನಮೂದಿಸಿ.'],
+ badGPS:['Enter valid latitude, longitude.','ಸರಿಯಾದ ಅಕ್ಷಾಂಶ, ರೇಖಾಂಶ ನಮೂದಿಸಿ.'],
+ locationList:['Survey locations','ಸರ್ವೆ ಸ್ಥಳಗಳು'],mapHint:['Open a location in Google Maps. Saved GPS coordinates are used when available; otherwise the village is searched.','ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್‌ನಲ್ಲಿ ಸ್ಥಳ ತೆರೆಯಿರಿ. ಜಿಪಿಎಸ್ ಇದ್ದರೆ ಅದನ್ನು, ಇಲ್ಲದಿದ್ದರೆ ಗ್ರಾಮವನ್ನು ಹುಡುಕಲಾಗುತ್ತದೆ.'],
+ gpsPlot:['Saved GPS positions','ಉಳಿಸಿದ ಜಿಪಿಎಸ್ ಸ್ಥಾನಗಳು'],schematic:['Coordinate overview · not a boundary map','ನಿರ್ದೇಶಾಂಕ ನೋಟ · ಭೂ ಗಡಿ ನಕ್ಷೆಯಲ್ಲ'],noGPS:['No GPS positions saved for this day.','ಈ ದಿನಕ್ಕೆ ಜಿಪಿಎಸ್ ಸ್ಥಾನಗಳು ಉಳಿದಿಲ್ಲ.'],
+ monthly:['Monthly overview','ಮಾಸಿಕ ನೋಟ'],completedRate:['Completion rate','ಪೂರ್ಣಗೊಂಡ ಪ್ರಮಾಣ'],byWeek:['Surveys by week of month','ತಿಂಗಳ ವಾರವಾರದ ಸರ್ವೆಗಳು'],byVillage:['Visits by village','ಗ್ರಾಮವಾರು ಭೇಟಿಗಳು'],
+ todayLabel:['Today','ಇಂದು'],tomorrowLabel:['Tomorrow','ನಾಳೆ'],thisDay:['Selected day','ಆಯ್ದ ದಿನ'],selectedDate:['Selected date','ಆಯ್ದ ದಿನಾಂಕ'],now:['Now','ಈಗ'],
+ monthEmpty:['No surveys in this month','ಈ ತಿಂಗಳಲ್ಲಿ ಸರ್ವೆಗಳಿಲ್ಲ'],sketchReady:['Sketch attached','ರೇಖಾಚಿತ್ರ ಲಗತ್ತಿಸಲಾಗಿದೆ'],
+ private:['Private diary','ಖಾಸಗಿ ಡೈರಿ'],demoBadge:['Sample data','ಮಾದರಿ ಡೇಟಾ'],localBadge:['On this device','ಈ ಸಾಧನದಲ್ಲಿ'],moreOptions:['More','ಇನ್ನಷ್ಟು']
+});
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 let lang=0;
 try{lang=localStorage.getItem('survey-lang')==='kn'?1:0}catch{}
@@ -100,3 +127,4 @@ async function persist(list){
 function downloadFile(data,name){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(data);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+

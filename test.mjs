@@ -36,3 +36,12 @@ assert.equal((await readFile(b)).status,404);assert.equal((await (await readFile
 await request(a,'PUT',{...metadata,version:2,art:null});
 assert.equal((await request(a)).rows[0].art,null);
 console.log('Verified PDF storage, original bytes, owner check and attachment removal');
+
+
+const gps={...record,id:crypto.randomUUID(),gps:'12.9141, 74.8560'};
+await request(a,'PUT',gps);
+assert.equal((await request(a)).rows.find(x=>x.id===gps.id).gps,gps.gps);
+await request(a,'PUT',{...gps,version:1,gps:'91, 74.8'},400);
+await request(a,'PUT',{...gps,version:1,gps:'12.9, 181'},400);
+assert.deepEqual((await request(b)).rows,[]);
+console.log('Verified GPS field persistence, validation and account isolation');

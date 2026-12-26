@@ -5,21 +5,26 @@ function editor(s){
  const field=(k,opt='',value=activeField(s||{},k),cls='')=>`<label class="${cls}">${t(k)}${k==='village'?' *':''}<input name="${k}" value="${esc(value)}" maxlength="120" ${opt}></label>`;
  const select=(k,list,val)=>`<label>${t(k)}<select name="${k}">${list.map(v=>'<option value="'+v+'" '+(v===val?'selected':'')+'>'+t(v)+'</option>').join('')}</select></label>`;
  show(modal,topbar(s?'edit':'add')+`<form id="surveyForm"><div class="inner formgrid">
- ${field('date','type="date" min="1900-01-01" max="2199-12-31" required',s?.date||(page==='diary'?day:indiaDate()))}
+ ${field('date','type="date" min="1900-01-01" max="2199-12-31" required',s?.date||(['diary','locations'].includes(page)?day:indiaDate()))}
  ${field('time','type="time" required',s?.time||'09:00')}
  ${field('village','required autocomplete="off"',undefined,'wide')}
  ${field('applicant','autocomplete="off"')}${field('contact','type="tel" inputmode="tel"')}
  ${field('sy','placeholder="42/3"')}${select('purpose',types,s?.purpose)}
  ${field('landmark')}${select('status',['pending','done'],s?.done?'done':'pending')}
+ <div class="wide gpsField"><label>${t('gps')}<input name="gps" value="${esc(s?.gps||'')}" placeholder="12.9141, 74.8560" maxlength="64"></label><p>${t('gpsHint')}</p><button class="outline" id="locate" type="button">${ic('target',18)}${t('captureGPS')}</button></div>
  <label class="wide">${t('notes')}<textarea name="notes" rows="2" maxlength="5000" placeholder="${t('noteHint')}">${esc(activeField(s||{},'notes'))}</textarea></label>
  <div class="wide" id="draft"></div></div>
  <footer>${btn('close','cancel','','outline')}<button class="primary" type="submit">${ic('check')}${t('save')}</button></footer></form>`,'editor');
  updateDraft();
  const f=$('surveyForm');
  f.elements.village.oninput=e=>e.target.setCustomValidity('');
+ f.elements.gps.oninput=e=>e.target.setCustomValidity('');
+ $('locate').onclick=()=>{const b=$('locate');if(!navigator.geolocation)return toast('gpsFailed');b.disabled=true;navigator.geolocation.getCurrentPosition(pos=>{if(!f.isConnected)return;f.elements.gps.value=pos.coords.latitude.toFixed(6)+', '+pos.coords.longitude.toFixed(6);f.elements.gps.setCustomValidity('');b.disabled=false},()=>{if(f.isConnected){b.disabled=false;toast('gpsFailed')}},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};
  f.onsubmit=async e=>{
  e.preventDefault();
  const val=Object.fromEntries(new FormData(f));
+ if(val.gps.trim()&&!gpsPair(val.gps)){f.elements.gps.setCustomValidity(t('badGPS'));return f.reportValidity()}
+ if(val.gps.trim())val.gps=gpsPair(val.gps).join(', ');
  if(!val.village.trim()){f.elements.village.setCustomValidity(t('required'));return f.reportValidity()}
  const rec={...(s||{}),id:s?.id||newId(),art:draftArt,done:val.status==='done'};
  delete val.status;
@@ -162,3 +167,4 @@ async function uploadAction(a,b){
  await writeList(entries.map(s=>s.id===currentId?{...s,art:work}:s),'saved');b.disabled=false
  }
 }
+

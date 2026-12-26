@@ -7,6 +7,7 @@ function valid(rec){
  if(typeof rec.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(rec.date)||!Number.isFinite(Date.parse(rec.date))||new Date(rec.date).toISOString().slice(0,10)!==rec.date)return false;
  if(typeof rec.time!=='string'||!/^([01]\d|2[03]):[0-5]\d$/.test(rec.time))return false;
  for(const k of ['notes','applicant','landmark','contact','sy'])if(rec[k]!=null&&typeof rec[k]!=='string')return false;
+ if(rec.gps!=null&&rec.gps!==''){if(typeof rec.gps!=='string'||rec.gps.length>64)return false;const p=rec.gps.split(',').map(x=>x.trim());if(p.length!==2||p.some(x=>!x||!Number.isFinite(Number(x)))||Math.abs(Number(p[0]))>90||Math.abs(Number(p[1]))>180)return false}
  if(!rec.art)return true;
  const {photo,lines,plot,kind,file,name}=rec.art;
  if(kind){
@@ -68,7 +69,7 @@ async function api(req,env,url){
  if(!rec.art.file)return fail(400,'bad')
  }
  const data={};
- for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','done','art'])data[field]=rec[field];
+ for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','gps','done','art'])data[field]=rec[field];
  const args=[rec.date,rec.time,JSON.stringify(data),owner,id];
  q=version?db.prepare('UPDATE surveys SET visit_date=?,visit_time=?,details=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND deleted=0 AND version=?').bind(...args,version):db.prepare('INSERT OR IGNORE INTO surveys(visit_date,visit_time,details,owner_id,id) VALUES(?,?,?,?,?)').bind(...args);
  }
@@ -80,3 +81,4 @@ export default {async fetch(req,env){
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  try{return await api(req,env,url)}catch{return fail(503,'unavailable')}
 }};
+

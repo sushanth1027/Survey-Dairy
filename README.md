@@ -19,3 +19,8 @@ Use the production Pages D1 binding SURVEY_DB and the schema in schema.sql. Depl
 Public mode remains browser-local. Private mode needs an internet connection. It saves each survey with one original attachment up to 1 MiB. It loads records with thumbnails in pages of 32, fetching originals on demand. Avoid large photos. This version does not have background offline sync, automatic exports or an independent backup system.
 
 Access is closed by default. A user generates a random key under Open private diary → Request access. They must store that key privately and give only the approval ID to a trusted administrator through a verified channel. An administrator grants access by inserting the approval ID as key_hash and a distinct, stable owner_id into diary_access. Never insert the raw key. Disable a lost key by setting enabled to 0 before granting a replacement with the same owner_id. Anyone with the raw key has access. No client records, private keys or approval IDs belong in this repository.
+
+
+## Field dashboard
+
+The redesigned app includes a responsive forest-green dashboard, dark mode, a week selector, completion statistics, monthly charts, fast actions for calling, navigating, rescheduling and completing an appointment, and an optional GPS field in the common survey form. No government/private labels or payment fields are added. GPS readings require browser permission and HTTPS (or localhost); only manually saved coordinates become part of each record. The locations view shows a coordinate overview, not a cadastral or street map. Navigation opens Google Maps only when selected. Existing storage keys, records and D1 authentication remain unchanged.
