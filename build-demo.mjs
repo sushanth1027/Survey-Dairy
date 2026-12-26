@@ -11,5 +11,5 @@ const output=src('index.html')
  .replace('href="./mark.svg"',()=>`href="${mark}"`)
  .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+styles+'</style>')
  .replace(/<script defer .*?<\/script>\n/g,'')
- .replace('</body>',()=>['base','app','editor'].map(name=>'<script>\n'+src(name+'.js').replaceAll('src="mark.svg"','src="'+mark+'"')+'\n</script>').join('\n')+'\n<!-- Font licenses\n'+licenses+'\n-->\n</body>');
+ .replace('</body>',()=>['base','app','editor','cloud'].map(name=>'<script>\n'+src(name+'.js').replaceAll('src="mark.svg"','src="'+mark+'"')+'\n</script>').join('\n')+'\n<!-- Font licenses\n'+licenses+'\n-->\n</body>');
 writeFileSync('dist/SurveyDiary-Demo.html',output);

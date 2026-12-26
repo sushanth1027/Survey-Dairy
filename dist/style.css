@@ -414,3 +414,10 @@ html:lang(kn) .ring span{font-size:.72rem}
  .visit .rowTitle b{max-width:calc(100% - 25px)}
 }
 .demoDownload{display:flex;text-decoration:none;align-items:center;gap:9px;color:var(--blue);width:fit-content;font-weight:700}
+.storageBanner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-8px 0 10px;font-size:.9rem;color:var(--muted)}
+.storageBanner b{flex:1;min-width:115px}
+#approval{margin:12px 0;overflow-wrap:anywhere}
+#approval details{margin:10px 0}
+#approval summary{cursor:pointer;color:#ad3b33}
+#keyinput,#approval input{margin:6px 0 15px;font-family:monospace}
+@media(max-width:620px){.storageBanner{font-size:.82rem;gap:6px}.storageBanner .link{max-width:48%}}

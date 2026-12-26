@@ -24,7 +24,7 @@ function render(){
  <nav>${['diary','all','sketch'].map(k=>btn(k,k,k,k===page?'active':'',k===page?'aria-current="page"':'')).join('')}</nav>
  <div class="tools"><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div>${ib('settings','settings')}</div></div>`;
  $('app').className='wrap';
- $('app').innerHTML=(temp?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():archive());
+ $('app').innerHTML=storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():archive());
  if(page!=='diary')results();
  else thumbs();
 }
@@ -100,10 +100,11 @@ function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
 }
 async function writeList(list,success,after){
- try{await persist(list)}catch{return toast('error')}
- over.close();modal.close();if(after)after();render();if(success)toast(temp?'memory':success);
+ try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){return toast(privateKey?cloudError(e):'error')}
+ over.close();modal.close();if(after)after();render();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
+ if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
  const has=entries.some(s=>s.sample);
  show(modal,topbar('settings')+`<div class="inner">${demoMode?'':`<h3>${t('share')}</h3><p>${t('demoText')}</p><a class="demoDownload outline" href="./SurveyDiary-Demo.html" download="SurveyDiary-Demo.html">${ic('download')}${t('sendDemo')}</a><hr>`}<h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}</div>`,'small');
 }
@@ -123,6 +124,10 @@ document.addEventListener('click',async e=>{
  if(a==='pick'){month=day.slice(0,7)+'-01';return show(modal,topbar('calendar')+`<div class="inner"><div class="cal">${calendar()}</div><input aria-label="${t('date')}" type="date" id="jump" min="1900-01-01" max="2199-12-31" value="${day}"></div>`,'small picker')}
  if(a==='close'){modal.close();return}
  if(a==='back'){over.close();return}
+ if(a==='private')return openPrivate();
+ if(a==='generateKey')return generateKey();
+ if(a==='connect'||a==='sync')return loadPrivate(b);
+ if(a==='leave'){if(!saving)location.reload();return}
  if(a==='settings')return settings();
  if(a==='print')return window.print();
  if(a==='backup')return downloadFile(new Blob([JSON.stringify({surveyDiary:1,entries},null,2)],{type:'application/json'}),'Survey-Diary-'+indiaDate()+'.json');
@@ -142,7 +147,7 @@ document.addEventListener('click',async e=>{
  if(over.open)sketchAction(a,b)
 });
 for(const d of [modal,over]){
- d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});
+ d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&!d.open&&$('keyinput'))d.replaceChildren();if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});
  d.addEventListener('click',e=>{if(e.target!==d||d.classList.contains('pad')||d.classList.contains('editor'))return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})
 }
 let lastDate=indiaDate();

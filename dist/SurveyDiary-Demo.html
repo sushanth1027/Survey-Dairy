@@ -422,6 +422,13 @@ html:lang(kn) .ring span{font-size:.72rem}
  .visit .rowTitle b{max-width:calc(100% - 25px)}
 }
 .demoDownload{display:flex;text-decoration:none;align-items:center;gap:9px;color:var(--blue);width:fit-content;font-weight:700}
+.storageBanner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-8px 0 10px;font-size:.9rem;color:var(--muted)}
+.storageBanner b{flex:1;min-width:115px}
+#approval{margin:12px 0;overflow-wrap:anywhere}
+#approval details{margin:10px 0}
+#approval summary{cursor:pointer;color:#ad3b33}
+#keyinput,#approval input{margin:6px 0 15px;font-family:monospace}
+@media(max-width:620px){.storageBanner{font-size:.82rem;gap:6px}.storageBanner .link{max-width:48%}}
 </style>
 </head>
 <body>
@@ -563,7 +570,7 @@ function render(){
  <nav>${['diary','all','sketch'].map(k=>btn(k,k,k,k===page?'active':'',k===page?'aria-current="page"':'')).join('')}</nav>
  <div class="tools"><div class="langs"><button lang="en" aria-pressed="${!lang}" data-a="en">English</button><button lang="kn" aria-pressed="${!!lang}" data-a="kn">ಕನ್ನಡ</button></div>${ib('settings','settings')}</div></div>`;
  $('app').className='wrap';
- $('app').innerHTML=(temp?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():archive());
+ $('app').innerHTML=storageBanner()+(temp&&!privateKey?`<p class="warning">${t('memory')}</p>`:'')+(page==='diary'?planner():archive());
  if(page!=='diary')results();
  else thumbs();
 }
@@ -639,10 +646,11 @@ function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
 }
 async function writeList(list,success,after){
- try{await persist(list)}catch{return toast('error')}
- over.close();modal.close();if(after)after();render();if(success)toast(temp?'memory':success);
+ try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){return toast(privateKey?cloudError(e):'error')}
+ over.close();modal.close();if(after)after();render();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
+ if(privateKey)return show(modal,topbar('private')+'<div class="inner"><p>'+t('onlineOnly')+'</p>'+btn('leave','leave','','outline')+'</div>','small');
  const has=entries.some(s=>s.sample);
  show(modal,topbar('settings')+`<div class="inner">${demoMode?'':`<h3>${t('share')}</h3><p>${t('demoText')}</p><a class="demoDownload outline" href="./SurveyDiary-Demo.html" download="SurveyDiary-Demo.html">${ic('download')}${t('sendDemo')}</a><hr>`}<h3>${t('device')}</h3><p>${t(temp?'memory':'storage')}</p>${btn('backup','download','download','outline')}<hr><h3>${t('sample')}</h3>${has?'<p>'+t('sampleHint')+'</p>':''}${has?btn('clearSamples','removeSample','remove','outline danger'):btn('seed','loadSample','plus','outline')}</div>`,'small');
 }
@@ -662,6 +670,10 @@ document.addEventListener('click',async e=>{
  if(a==='pick'){month=day.slice(0,7)+'-01';return show(modal,topbar('calendar')+`<div class="inner"><div class="cal">${calendar()}</div><input aria-label="${t('date')}" type="date" id="jump" min="1900-01-01" max="2199-12-31" value="${day}"></div>`,'small picker')}
  if(a==='close'){modal.close();return}
  if(a==='back'){over.close();return}
+ if(a==='private')return openPrivate();
+ if(a==='generateKey')return generateKey();
+ if(a==='connect'||a==='sync')return loadPrivate(b);
+ if(a==='leave'){if(!saving)location.reload();return}
  if(a==='settings')return settings();
  if(a==='print')return window.print();
  if(a==='backup')return downloadFile(new Blob([JSON.stringify({surveyDiary:1,entries},null,2)],{type:'application/json'}),'Survey-Diary-'+indiaDate()+'.json');
@@ -681,7 +693,7 @@ document.addEventListener('click',async e=>{
  if(over.open)sketchAction(a,b)
 });
 for(const d of [modal,over]){
- d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});
+ d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d===modal&&!d.open&&$('keyinput'))d.replaceChildren();if(d===modal&&d.classList.contains('picker')){month=day.slice(0,7)+'-01';if($('deskCal'))$('deskCal').innerHTML=calendar()}});
  d.addEventListener('click',e=>{if(e.target!==d||d.classList.contains('pad')||d.classList.contains('editor'))return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})
 }
 let lastDate=indiaDate();
@@ -839,6 +851,76 @@ async function sketchAction(a,b){
  if(a==='draw'||a==='line')mode=a;
  redraw();
 }
+
+</script>
+<script>
+"use strict";
+Object.assign(copy,{
+ private:['Private diary','ಖಾಸಗಿ ಡೈರಿ'],enter:['Open private diary','ಖಾಸಗಿ ಡೈರಿ ತೆರೆಯಿರಿ'],leave:['Sign out','ಹೊರಬನ್ನಿ'],refresh:['Refresh','ಮರುಲೋಡ್ ಮಾಡಿ'],
+ deviceOnly:['Local demo · Only on this browser','ಮಾದರಿ · ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ'],
+ accessKey:['Private access key','ಖಾಸಗಿ ಪ್ರವೇಶ ಕೀ'],
+ requestKey:['Request access','ಪ್ರವೇಶ ಕೋರಿಕೆ'],
+ guide:['Use an approved key. Your local entries stay separate. A connection is required for private saves.','ಅನುಮೋದಿತ ಕೀ ಬಳಸಿ. ಸ್ಥಳೀಯ ದಾಖಲೆಗಳು ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ. ಖಾಸಗಿ ಡೈರಿಗೆ ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯ.'],
+ keyHelp:['Save the private key in your password manager. Share only the approval ID with the administrator. Each new request generates a new key.','ಖಾಸಗಿ ಕೀಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ. ಅನುಮೋದನೆ ಐಡಿಯನ್ನು ಮಾತ್ರ ನಿರ್ವಾಹಕರಿಗೆ ನೀಡಿ. ಪ್ರತಿ ಹೊಸ ಕೋರಿಕೆಗೆ ಹೊಸ ಕೀ ಸಿಗುತ್ತದೆ.'],
+ approval:['Approval ID','ಅನುಮೋದನೆ ಐಡಿ'],denied:['Access key missing or not approved.','ಪ್ರವೇಶ ಕೀ ಇಲ್ಲ ಅಥವಾ ಅನುಮೋದನೆ ಸಿಕ್ಕಿಲ್ಲ.'],
+ unavailable:['Connection failed. Try again before closing.','ಸಂಪರ್ಕ ಸಾಧ್ಯವಾಗಿಲ್ಲ. ಮುಚ್ಚುವ ಮೊದಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
+ large:['This visit exceeds 128 KB. Use a smaller sketch or remove the photo.','ಈ ದಾಖಲೆಯ ಗಾತ್ರ 128 KB ಮೀರಿದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ ಅಥವಾ ಫೋಟೋ ತೆಗೆದುಹಾಕಿ.'],
+ conflict:['This record changed. Refresh the diary before editing again.','ದಾಖಲೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ತಿದ್ದುವ ಮೊದಲು ಮರುಲೋಡ್ ಮಾಡಿ.'],
+ bad:['Check your visit details.','ಭೇಟಿಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'],
+ onlineOnly:['Saved to Cloudflare D1. Use small sketches. Each record can be up to 128 KB. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಚಿಕ್ಕ ರೇಖಾಚಿತ್ರ ಬಳಸಿ. ಪ್ರತಿ ದಾಖಲೆಗೆ 128 KB ಮಿತಿ. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
+});
+let privateKey='',saving=false;
+const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
+async function cloudRequest(key,method='GET',record=null,after=''){
+ const res=await fetch('/api/surveys'+(after?'?after='+encodeURIComponent(after):''),{method,redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:record?JSON.stringify(record):undefined});
+ const result=await res.json();
+ if(!res.ok)throw new Error(result.error);
+ return result;
+}
+function openPrivate(){
+ show(modal,topbar('private')+'<div class="inner"><p>'+t('guide')+'</p><label>'+t('accessKey')+'<input type="password" id="keyinput" autocomplete="off" maxlength="64"></label><div id="approval"></div><div class="sideActions">'+btn('generateKey','requestKey','','link')+btn('connect','enter','','primary')+'</div></div>','small')
+}
+async function generateKey(){
+ const key=hex(crypto.getRandomValues(new Uint8Array(32)));
+ const digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)));
+ if(!$('keyinput'))return;
+ $('keyinput').value=key;
+ $('approval').innerHTML='<p>'+t('keyHelp')+'</p><details><summary>'+t('accessKey')+'</summary><input readonly value="'+key+'"></details><label>'+t('approval')+'<input readonly value="'+digest+'"></label>';
+}
+function cloudError(e){return ['bad','denied','large','conflict'].includes(e.message)?e.message:'unavailable'}
+async function loadPrivate(b){
+ if(saving)return;
+ const key=privateKey||$('keyinput')?.value.trim().toLowerCase();
+ if(!/^[a-f0-9]{64}$/.test(key||''))return toast('denied');
+ b.disabled=true;saving=true;
+ try{
+ const records=[];let after='';
+ do{const result=await cloudRequest(key,'GET',null,after);records.push(...result.rows);after=result.after}while(after);
+ if(!b.isConnected||(!privateKey&&!modal.open))return;
+ privateKey=key;entries=records;currentId=null;query='';filter='any';imageCache.clear();draftArt=work=null;
+ if(modal.open)modal.close();
+ modal.replaceChildren();pickDay(indiaDate());
+ }catch(e){toast(cloudError(e))}finally{b.disabled=false;saving=false}
+}
+async function storePrivate(list){
+ if(saving)throw Error('conflict');
+ saving=true;
+ try{
+ const changed=list.filter(x=>!entries.includes(x)),removed=entries.filter(x=>!list.some(y=>x.id===y.id));
+ const record=changed[0]||removed[0];
+ if(!record||changed.length>1||removed.length>1||record.sample)throw Error('bad');
+ const payload=changed.length?{...record,version:record.version||0}:{id:record.id,version:record.version};
+ if(new TextEncoder().encode(JSON.stringify(payload)).length>131072)throw Error('large');
+ const response=await cloudRequest(privateKey,changed.length?'PUT':'DELETE',payload);
+ if(changed.length)record.version=response.version;
+ entries=list;
+ }finally{saving=false}
+}
+function storageBanner(){
+ if(demoMode)return '';
+ return '<div class="storageBanner"><b>'+t(privateKey?'private':'deviceOnly')+'</b>'+ (privateKey?btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','','link'))+'</div>'
+}
+addEventListener('pageshow',e=>{if(e.persisted&&privateKey)location.reload()});
 
 </script>
 <!-- Font licenses
