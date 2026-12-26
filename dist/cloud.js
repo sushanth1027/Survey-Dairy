@@ -64,11 +64,8 @@ async function storePrivate(list){
   payload.upload=crypto.randomUUID();
   payload.art={...payload.art,parts:Math.ceil(raw.length/1048576)};
   delete payload.art.file;
-  for(let part=0;part<payload.art.parts;part++){
-   const query=new URLSearchParams({id:payload.id,v:payload.version,upload:payload.upload,part});
-   const res=await fetch('/api/surveys?'+query,{method:'PUT',redirect:'error',headers:{Authorization:'Bearer '+key},body:raw.slice(part*1048576,(part+1)*1048576)});
-   if(!res.ok)throw Error((await res.json()).error);
-  }
+  await transferParts(payload,raw,key);
+
  }
  if(new TextEncoder().encode(JSON.stringify(payload)).length>1500000)throw Error('large');
  const response=await cloudRequest(key,changed.length?'PUT':'DELETE',payload);

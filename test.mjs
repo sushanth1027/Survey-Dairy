@@ -38,7 +38,7 @@ assert.equal((await request(a)).rows[0].art,null);
 console.log('Verified PDF storage, original bytes, owner check and attachment removal');
 
 
-const gps={...record,id:crypto.randomUUID(),gps:'12.9141, 74.8560'};
+const gps={...record,contacted:true,meeting:false,id:crypto.randomUUID(),gps:'12.9141, 74.8560'};
 await request(a,'PUT',gps);
 assert.equal((await request(a)).rows.find(x=>x.id===gps.id).gps,gps.gps);
 await request(a,'PUT',{...gps,version:1,gps:'91, 74.8'},400);
@@ -63,3 +63,4 @@ for(const size of [10,15]){
  assert.equal(db.prepare('SELECT count(*) AS n FROM sketch_parts WHERE survey=?').get(id).n,0);
  console.log(size+' MiB round trip OK');
 }
+assert.equal((await request(a)).rows.find(x=>x.id===gps.id).contacted,true);

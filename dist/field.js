@@ -202,3 +202,89 @@ function viewSketch(record){
   }
  }).catch(()=>{stage.textContent=t('unavailable')});
 }
+
+Object.assign(copy,{
+ fieldMode:['Field mode','ಸ್ಥಳ ಪರಿಶೀಲನೆ'],carry:['Plan tomorrow','ನಾಳೆಯ ಯೋಜನೆ'],ready:['Site checklist','ಸ್ಥಳ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ'],
+ contacted:['Owner contacted','ಮಾಲೀಕರನ್ನು ಸಂಪರ್ಕಿಸಲಾಗಿದೆ'],meeting:['Meeting point confirmed','ಭೇಟಿಯ ಸ್ಥಳ ಖಚಿತವಾಗಿದೆ'],attached:['Sketch attached','ನಕ್ಷೆ ಲಗತ್ತಿಸಲಾಗಿದೆ'],
+ absent:['Owner absent','ಮಾಲೀಕರು ಗೈರು'],again:['Revisit needed','ಮತ್ತೆ ಭೇಟಿ ಅಗತ್ಯ'],undoMove:['Undo move','ಬದಲಾವಣೆ ರದ್ದುಮಾಡಿ'],
+ chooseSlot:['Choose a free time','ಲಭ್ಯವಿರುವ ಸಮಯ ಆಯ್ಕೆಮಾಡಿ'],otherSlot:['Other time','ಬೇರೆ ಸಮಯ'],pauseFile:['Pause','ವಿರಾಮ'],resumeFile:['Resume','ಮುಂದುವರಿಸಿ'],transferring:['Uploading sketch','ನಕ್ಷೆ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ'],retryFile:['Retry','ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ']
+});
+function fieldTools(next,pending){
+ if(!next)return '';
+ return '<div class="toolRow plannerTools">'+btn('fieldMode','fieldMode','pin','fieldGold','data-id="'+esc(next.id)+'"')+(day===indiaDate()?btn('carry','carry','cal','fieldMint'):'')+'</div>'
+}
+function openField(s){
+ currentId=s.id;
+ show(modal,topbar('fieldMode')+'<div class="inner"><section class="fieldPanel"><small>'+fmtDate(s.date)+' · '+timeStr(s.time).join(' ')+'</small><h2>'+esc(activeField(s,'village'))+'</h2>'+esc([activeField(s,'applicant'),s.sy].filter(Boolean).join(' · '))+'<div class="toolRow">'+mapAction(s)+callAction(s)+'</div></section><h3>'+t('ready')+' <span id="readyCount"></span></h3><div id="checks">'+['attached','contacted','meeting'].map((k,i)=>'<label><input type="checkbox" '+(!i?'disabled '+(s.art?'checked':''):s[k]?'checked':'')+'>'+t(k)+'</label>').join('')+'</div><div class="toolRow">'+btn('saveChecks','save','check','primary')+btn('edit','edit','','fieldMint')+'</div></div>','small');
+ const checks=$('checks');
+ checks.onchange=()=>$('readyCount').textContent=checks.querySelectorAll(':checked').length+' / 3';
+ checks.onchange();
+}
+function carryList(){
+ show(modal,topbar('carry')+'<div class="inner">'+fmtDate(shift(indiaDate(),1))+sorted(entries.filter(x=>!x.done&&x.date===indiaDate())).map(x=>'<button class="moveLine" data-a="moveNext" data-id="'+esc(x.id)+'">'+esc(activeField(x,'village'))+' · '+timeStr(x.time).join(' ')+ic('arrow',18)+'</button>').join('')+'</div>','small')
+}
+function freeSlot(s,d,h){return !entries.some(x=>x.id!==s.id&&x.date===d&&x.time===h)}
+function moveOptions(s,nextOnly){
+ currentId=s.id;
+ const d=s.date,slots=[];
+ for(const date of nextOnly?[shift(indiaDate(),1)]:[d,shift(d,1)]){
+  for(let hour=9;hour<=18;hour++){
+   const h=pad(hour)+':00';
+   if(date>=indiaDate()&&(date!==indiaDate()||h>istClock())&&!(date===d&&h===s.time)&&freeSlot(s,date,h)){
+    slots.push('<button class="moveLine" data-a="saveMove" data-day="'+date+'" data-hour="'+h+'">'+fmtDate(date,{day:'numeric',month:'short'})+' · '+timeStr(h).join(' ')+ic('arrow',18)+'</button>');
+    if(!nextOnly||slots.length===2)break;
+   }
+  }
+ }
+ show(modal,topbar('reschedule')+'<div class="inner"><h3>'+esc(activeField(s,'village'))+'</h3>'+t('chooseSlot')+slots.join('')+btn(nextOnly?'editTomorrow':'edit','otherSlot','cal','fieldMint')+'</div>','small')
+}
+async function moveTo(s,date,time){
+ if(!freeSlot(s,date,time))return moveOptions(s,false);
+ const moved={...s,date,time};
+ await writeList(entries.map(x=>x===s?moved:x),'saved',()=>{
+  day=date;month=date.slice(0,7)+'-01';page='diary';
+  $('undoVisit')?.remove();
+  const undo=document.createElement('button');undo.id='undoVisit';undo.textContent=t('undoMove')+' · '+activeField(s,'village');
+  document.body.append(undo);setTimeout(()=>undo.remove(),12000);
+  undo.onclick=()=>{
+   undo.remove();
+   if(get(s.id)!==moved||!freeSlot(s,s.date,s.time))return toast('conflict');
+   writeList(entries.map(x=>x===moved?{...x,date:s.date,time:s.time}:x),'saved',()=>{day=s.date;month=day.slice(0,7)+'-01'})
+  }
+ })
+}
+function noteButtons(f){
+ const row=document.createElement('div');row.className='toolRow wide';f.elements.notes.parentElement.after(row);
+ for(const k of ['absent','again']){
+  const b=document.createElement('button');b.type='button';b.className='fieldMint';b.textContent='+ '+t(k);row.append(b);
+  b.onclick=()=>{
+   const box=f.elements.notes,lines=box.value?box.value.split('\n'):[];
+   const value=(lines.includes(t(k))?lines.filter(v=>v!==t(k)):[...lines,t(k)]).join('\n');
+   if(value.length<=box.maxLength)box.value=value;
+  }
+ }
+}
+async function transferParts(payload,raw,key){
+ const panel=document.createElement('dialog');panel.className='small';
+ panel.innerHTML='<div class="inner"><h3>'+t('transferring')+'</h3><progress value="0" max="'+payload.art.parts+'" style="width:100%;accent-color:#17684f"></progress><p role="status"></p><div class="toolRow"><button class="fieldMint">'+t('pauseFile')+'</button><button class="outline">'+t('cancel')+'</button></div></div>';
+ document.body.append(panel);panel.showModal();
+ const [pause,cancel]=panel.querySelectorAll('button'),meter=panel.querySelector('progress'),label=panel.querySelector('p');
+ let paused=false,stop=false,wake;
+ pause.onclick=()=>{paused=!paused;pause.textContent=t(paused?'resumeFile':'pauseFile');if(!paused)wake?.()};
+ cancel.onclick=()=>{stop=true;wake?.()};
+ panel.oncancel=e=>{e.preventDefault();cancel.click()};
+ try{
+  for(let part=0;part<payload.art.parts;part++){
+   label.textContent=Math.floor(100*part/payload.art.parts)+'% · '+(payload.art.bytes/1048576).toFixed(1)+' MB';
+   if(paused)await new Promise(resolve=>wake=resolve);
+   if(stop)throw Error('cancel');
+   const query=new URLSearchParams({id:payload.id,v:payload.version,upload:payload.upload,part});
+   let res;
+   try{res=await fetch('/api/surveys?'+query,{method:'PUT',redirect:'error',headers:{Authorization:'Bearer '+key},body:raw.slice(part*1048576,(part+1)*1048576)})}
+   catch{if(stop)throw Error('cancel');paused=true;pause.textContent=t('retryFile');part--;continue}
+   if(!res.ok)throw Error((await res.json()).error);
+   if(stop)throw Error('cancel');
+   meter.value=part+1;
+  }
+ }finally{panel.close();panel.remove()}
+}

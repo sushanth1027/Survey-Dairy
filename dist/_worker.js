@@ -53,7 +53,11 @@ async function api(req,env,url){
    await db.prepare('DELETE FROM sketch_parts WHERE owner=? AND created<unixepoch()-86400 AND NOT EXISTS (SELECT 1 FROM surveys WHERE owner_id=owner AND id=survey AND sketch_key=upload)').bind(owner).run();
   }
   const write=await db.prepare('INSERT OR IGNORE INTO sketch_parts(owner,survey,upload,revision,part,payload) VALUES(?,?,?,?,?,?)').bind(owner,id,upload,revision,part,payload).run();
-  return write.meta.changes?json({ok:true}):fail(409,'conflict');
+  if(!write.meta.changes){
+   const same=await db.prepare('SELECT 1 FROM sketch_parts WHERE owner=? AND survey=? AND upload=? AND revision=? AND part=? AND payload=?').bind(owner,id,upload,revision,part,payload).first();
+   if(!same)return fail(409,'conflict');
+  }
+  return json({ok:true});
  }
  if(req.method==='GET'){
   const fileId=url.searchParams.get('file');
@@ -105,7 +109,7 @@ async function api(req,env,url){
  if(!keyNext&&!rec.art.file)return fail(400,'bad')
  }
  const data={};
- for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','gps','done','art'])data[field]=rec[field];
+ for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','gps','done','art','contacted','meeting'])data[field]=rec[field];
  const args=[rec.date,rec.time,JSON.stringify(data),keyNext,owner,id];
  q=version?db.prepare('UPDATE surveys SET visit_date=?,visit_time=?,details=?,sketch_key=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND deleted=0 AND version=?').bind(...args,version):db.prepare('INSERT OR IGNORE INTO surveys(visit_date,visit_time,details,sketch_key,owner_id,id) VALUES(?,?,?,?,?,?)').bind(...args);
  }

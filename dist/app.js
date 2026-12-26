@@ -69,7 +69,7 @@ function planner(){
  <button data-a="pick" class="dateBtn">${ic('cal',19)}${fmtDate(day)}${ic('down',17)}</button>
  <div class="heroNext">${next?`<span>${t('upcoming')}</span><button data-a="detail" data-id="${esc(next.id)}"><b>${esc(activeField(next,'village'))}</b><small>${timeStr(next.time).join(' ')} ${ic('arrow',15)}</small></button>`:`<span>${n?t('allDone'):t('noUpcoming')}</span>`}</div></div><div class="heroProgress"><div class="heroRing" style="--p:${percent}%"><div><b>${percent}%</b><span>${t('done')}</span></div></div><span>${done} / ${n} ${t('few')}</span></div></section>
  <div class="statGrid">${statTile('total',n,'plot','gold')}${statTile('done',done,'done','green')}${statTile('left',n-done,'time','amber')}</div>
- <div id="forecast"></div><div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
+ ${fieldTools(next,pending)}<div id="forecast"></div><div class="layout"><section class="agenda"><div class="agendaHeading"><h2>${t('dayPlan')}</h2><button class="dateSelect" data-a="pick">${ic('cal',17)}${fmtDate(day,{day:'numeric',month:'short'})}${ic('down',14)}</button></div>${weekStrip()}${!n?empty('noDay','emptyHint'):['am','pm'].map((k,i)=>{
  const group=list.filter(s=>(s.time<'12:00')===(!i));
  return group.length?`<div class="period timeline"><div class="groupTitle ${k}">${ic(k,24)}<h2>${t(k)}</h2><span class="count">${group.length}</span><i></i></div>
  ${group.map(s=>card(s,s===next)).join('')}</div>`:''}).join('')}</section>
@@ -82,7 +82,7 @@ function card(s,isNext=false){
  return `<article class="visit ${s.done?'finished':''} ${isNext?'nextVisit':''}" data-id="${esc(s.id)}"><div class="visitTime"><b>${h}</b><span>${amp}</span><i></i></div><div class="visitBody"><button class="cardMain" data-a="detail"><span class="visitContent">${isNext?`<span class="nextLabel">${t('upcoming')}</span>`:''}<span class="rowTitle"><b>${esc(activeField(s,'village'))}</b>${status(s)}</span>
  <span class="meta">${info('user',name)}${info('plot',s.sy?t('number')+' '+s.sy:'')}</span>
  <span class="meta purpose">${info('sketch',t(s.purpose))}</span></span></button>
- <div class="cardActions">${callAction(s)}${mapAction(s)}${btn('edit','reschedule','cal','quickAction')}${!s.done?btn('toggle','completeShort','check','quickAction finishAction'):''}</div></div>
+ <div class="cardActions">${callAction(s)}${mapAction(s)}${btn('moveVisit','reschedule','cal','quickAction')}${!s.done?btn('toggle','completeShort','check','quickAction finishAction'):''}</div></div>
  <button class="thumb ${s.art?'gridpaper':'blank'}" data-a="quickSketch" aria-label="${t(s.art?'editSketch':'newSketch')}" title="${t(s.art?'editSketch':'newSketch')}" >${s.art?artCanvas(s):ic('upload',22)+'<span>'+t('newSketch')+'</span>'}</button>
  ${ib('menu','more','more')}</article>`;
 }
@@ -144,7 +144,7 @@ function confirmAction(k,action,label,glyph='remove'){
  show(over,`<div class="inner"><h2>${t(label)}</h2><p>${t(k)}</p></div><footer>${btn('back','cancel','','outline')}${btn(action,'del',glyph,'primary danger')}</footer>`,'small')
 }
 async function writeList(list,success,after){
- try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){return toast(privateKey?cloudError(e):'error')}
+ try{if(privateKey)await storePrivate(list);else await persist(list)}catch(e){if(e.message==='cancel')return;return toast(privateKey?cloudError(e):'error')}
  over.close();modal.close();if(after)after();render();if(success==='done')celebrateVisit();if(success)toast(temp&&!privateKey?'memory':success);
 }
 function settings(){
@@ -184,6 +184,15 @@ document.addEventListener('click',async e=>{
  if(a==='clearSamples')return confirmAction('removeConfirm','removeSamples','removeSample');
  if(a==='removeSamples')return writeList(entries.filter(x=>!x.sample));
  if(a==='seed')return writeList([...entries,...samples()],'',()=>{day=indiaDate();month=day.slice(0,7)+'-01'});
+ if(a==='fieldMode')return openField(s);
+ if(a==='saveChecks'){
+ const [,contacted,meeting]=$('checks').querySelectorAll('input');
+ return writeList(entries.map(x=>x===s?{...s,contacted:contacted.checked,meeting:meeting.checked}:x),'saved')
+ }
+ if(a==='carry')return carryList();
+ if(a==='moveVisit'||a==='moveNext')return moveOptions(s,a==='moveNext');
+ if(a==='saveMove')return moveTo(s,b.dataset.day,b.dataset.hour);
+ if(a==='editTomorrow'){editor(s);$('surveyForm').elements.date.value=shift(indiaDate(),1);return}
  if(a==='add')return editor();
  if(a==='detail')return detail(s);
  if(a==='menu')return menu(s);

@@ -16,7 +16,7 @@ function editor(s){
  <div class="wide" id="draft"></div></div>
  <footer>${btn('close','cancel','','outline')}<button class="primary" type="submit">${ic('check')}${t('save')}</button></footer></form>`,'editor');
  updateDraft();
- const f=$('surveyForm');
+ const f=$('surveyForm');noteButtons(f);
  f.elements.village.oninput=e=>e.target.setCustomValidity('');
  f.elements.gps.oninput=e=>e.target.setCustomValidity('');
  $('locate').onclick=()=>{const b=$('locate');if(!navigator.geolocation)return toast('gpsFailed');b.disabled=true;navigator.geolocation.getCurrentPosition(pos=>{if(!f.isConnected)return;f.elements.gps.value=pos.coords.latitude.toFixed(6)+', '+pos.coords.longitude.toFixed(6);f.elements.gps.setCustomValidity('');b.disabled=false},()=>{if(f.isConnected){b.disabled=false;toast('gpsFailed')}},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};
