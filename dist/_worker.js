@@ -37,11 +37,33 @@ async function api(req,env,url){
  if(!user)return fail(401,'denied');
  const owner=user.owner_id;
  const idOK=id=>typeof id==='string'&&/^[0-9a-f-]{24,64}$/.test(id);
+ const uploadOK=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+ const init=()=>db.prepare('CREATE TABLE IF NOT EXISTS sketch_parts(owner TEXT, survey TEXT, upload TEXT, revision INTEGER, part INTEGER, payload TEXT NOT NULL, created INTEGER DEFAULT (unixepoch()), PRIMARY KEY(owner,survey,upload,part))').run();
+ const part=Number(url.searchParams.get('part')||0);
+ if(!Number.isInteger(part)||part<0||part>=20)return fail(413,'large');
+ if(req.method==='PUT'&&url.searchParams.has('upload')){
+  const upload=url.searchParams.get('upload'),id=url.searchParams.get('id'),revision=Number(url.searchParams.get('v'));
+  if(!uploadOK(upload)||!idOK(id)||!Number.isSafeInteger(revision)||revision<0)return fail(400,'bad');
+  if(Number(req.headers.get('Content-Length'))>1048576)return fail(413,'large');
+  const payload=await req.text();
+  if(!payload.length||payload.length>1048576||payload.length%4||/[^A-Za-z0-9+/=]/.test(payload)||payload.slice(0,-2).includes('='))return fail(400,'bad');
+  try{atob(payload)}catch{return fail(400,'bad')}
+  if(!part){
+   await init();
+   await db.prepare('DELETE FROM sketch_parts WHERE owner=? AND created<unixepoch()-86400 AND NOT EXISTS (SELECT 1 FROM surveys WHERE owner_id=owner AND id=survey AND sketch_key=upload)').bind(owner).run();
+  }
+  const write=await db.prepare('INSERT OR IGNORE INTO sketch_parts(owner,survey,upload,revision,part,payload) VALUES(?,?,?,?,?,?)').bind(owner,id,upload,revision,part,payload).run();
+  return write.meta.changes?json({ok:true}):fail(409,'conflict');
+ }
  if(req.method==='GET'){
   const fileId=url.searchParams.get('file');
  if(fileId){
  if(!idOK(fileId))return fail(400,'bad');
- const row=await db.prepare("SELECT json_extract(details,'$.art.file') AS file FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,fileId,Number(url.searchParams.get('v'))).first();
+ const row=await db.prepare("SELECT sketch_key,json_extract(details,'$.art.file') AS file FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,fileId,Number(url.searchParams.get('v'))).first();
+ if(row?.sketch_key){
+  const chunk=await db.prepare('SELECT payload FROM sketch_parts WHERE owner=? AND survey=? AND upload=? AND part=?').bind(owner,fileId,row.sketch_key,part).first();
+  return chunk?new Response(chunk.payload,{headers:{'Cache-Control':'private, no-store','Content-Type':'text/plain'}}):fail(404,'missing');
+ }
  return row?.file?json(row):fail(404,'missing')
  }
  const cursor=url.searchParams.get('after')||'';
@@ -57,23 +79,40 @@ async function api(req,env,url){
  let rec;try{rec=JSON.parse(body)}catch{return fail(400,'bad')}
  if(!idOK(rec?.id)||!Number.isSafeInteger(rec.version)||rec.version<0)return fail(400,'bad');
  const {id,version}=rec;
- let q;
+ let q,keyNext=null;
+ const prev=version?await db.prepare('SELECT sketch_key FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0').bind(owner,id,version).first():null;
+ if(version&&!prev)return fail(409,'conflict');
  if(req.method==='DELETE'){
- q=db.prepare("UPDATE surveys SET deleted=1,details='{}',version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,id,version);
+ q=db.prepare("UPDATE surveys SET deleted=1,sketch_key=NULL,details='{}',version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,id,version);
  }else{
  if(!valid(rec))return fail(400,'bad');
- if(rec.art?.kind&&!rec.art.file){
+ if(rec.art){delete rec.art.parts}
+ if(rec.upload){
+  if(!uploadOK(rec.upload)||!rec.art?.kind||rec.art.file)return fail(400,'bad');
+  const {results}=await db.prepare("SELECT part,length(payload) AS n,substr(payload,1,12) AS start,substr(payload,-2) AS tail FROM sketch_parts WHERE owner=? AND survey=? AND upload=? AND revision=? ORDER BY part").bind(owner,id,rec.upload,version).all();
+  const prefix={pdf:'JVBERi0',png:'iVBORw0KGgo',jpeg:'/9j/'}[rec.art.kind];
+  if(!results.length||!results[0].start.startsWith(prefix)||results.some((r,i)=>r.part!==i||(i<results.length-1&&(r.n!==1048576||r.tail.includes('=')))))return fail(400,'bad');
+  const bytes=results.reduce((n,r)=>n+r.n*3/4,0)-results.at(-1).tail.split('=').length+1;
+  if(bytes>15728640)return fail(413,'large');
+  if(bytes!==rec.art.bytes)return fail(400,'bad');
+  rec.art.parts=results.length;
+  keyNext=rec.upload;
+ }else if(rec.art?.kind&&!rec.art.file){
  const old=await db.prepare("SELECT json_extract(details,'$.art') AS art FROM surveys WHERE owner_id=? AND id=? AND version=? AND deleted=0").bind(owner,id,version).first();
  if(!old?.art)return fail(409,'conflict');
  rec.art=JSON.parse(old.art);
- if(!rec.art.file)return fail(400,'bad')
+ keyNext=prev?.sketch_key||null;
+ if(!keyNext&&!rec.art.file)return fail(400,'bad')
  }
  const data={};
  for(const field of ['village','time','date','purpose','notes','contact','applicant','landmark','sy','gps','done','art'])data[field]=rec[field];
- const args=[rec.date,rec.time,JSON.stringify(data),owner,id];
- q=version?db.prepare('UPDATE surveys SET visit_date=?,visit_time=?,details=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND deleted=0 AND version=?').bind(...args,version):db.prepare('INSERT OR IGNORE INTO surveys(visit_date,visit_time,details,owner_id,id) VALUES(?,?,?,?,?)').bind(...args);
+ const args=[rec.date,rec.time,JSON.stringify(data),keyNext,owner,id];
+ q=version?db.prepare('UPDATE surveys SET visit_date=?,visit_time=?,details=?,sketch_key=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE owner_id=? AND id=? AND deleted=0 AND version=?').bind(...args,version):db.prepare('INSERT OR IGNORE INTO surveys(visit_date,visit_time,details,sketch_key,owner_id,id) VALUES(?,?,?,?,?,?)').bind(...args);
  }
  const result=await q.run();
+ if(result.meta.changes&&prev?.sketch_key&&prev.sketch_key!==keyNext){
+  await db.prepare('DELETE FROM sketch_parts WHERE owner=? AND survey=? AND upload=?').bind(owner,id,prev.sketch_key).run().catch?.(()=>{});
+ }
  return result.meta.changes?json({version:version+1}):fail(409,'conflict');
 }
 export default {async fetch(req,env){

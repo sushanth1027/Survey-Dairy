@@ -107,6 +107,18 @@ let work=null,fromForm=false;
 async function original(art){
  if(art.file)return art.file;
  const rec=get(currentId);
+ if(art.parts){
+  const chunks=[],key=privateKey;
+  for(let part=0;part<art.parts;part++){
+   const query=new URLSearchParams({file:rec.id,v:rec.version,part});
+   const response=await fetch('/api/surveys?'+query,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'});
+   if(!response.ok)throw Error();
+   chunks.push(await response.text());
+  }
+  const raw=chunks.join('');
+  if(raw.length!==4*Math.ceil(art.bytes/3))throw Error();
+  return 'data:'+(art.kind==='pdf'?'application/pdf':'image/'+art.kind)+';base64,'+raw
+ }
  const r=await fetch('/api/surveys?file='+encodeURIComponent(rec.id)+'&v='+rec.version,{headers:{Authorization:'Bearer '+privateKey},cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error();
  return (await r.json()).file
@@ -137,7 +149,7 @@ async function readUpload(event){
  const input=event.target,file=input.files[0];if(!file)return;
  input.value='';
  const note=$('uploadNote');
- if(file.size>1048576){note.textContent=t('fileLimit');return}
+ if(file.size>15728640){note.textContent=t('fileLimit');return}
  const apply=over.querySelector('[data-a=applyFile]'),before=apply.disabled;
  apply.disabled=true;
  $('fileView').querySelectorAll('button').forEach(b=>b.disabled=true);

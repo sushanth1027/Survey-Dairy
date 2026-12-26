@@ -14,7 +14,7 @@ Object.assign(copy,{
  large:['The file is too large.','ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ.'],
  conflict:['This record changed. Refresh the diary before editing again.','ದಾಖಲೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ತಿದ್ದುವ ಮೊದಲು ಮರುಲೋಡ್ ಮಾಡಿ.'],
  bad:['Check your visit details.','ಭೇಟಿಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'],
- onlineOnly:['Saved to Cloudflare D1. One file up to 1 MB per survey. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು ಫೈಲ್, ಗರಿಷ್ಠ 1 MB. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
+ onlineOnly:['Saved to Cloudflare D1. One file up to 15 MB per survey. Sign out on shared devices.','ಕ್ಲೌಡ್‌ಫ್ಲೇರ್ D1 ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಸರ್ವೆಗೆ ಒಂದು ಫೈಲ್, ಗರಿಷ್ಠ 15 MB. ಹಂಚಿಕೆಯ ಸಾಧನಗಳಲ್ಲಿ ಹೊರಬನ್ನಿ.']
 });
 let privateKey='',saving=false;
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
@@ -57,8 +57,22 @@ async function storePrivate(list){
  const record=changed[0]||removed[0];
  if(!record||changed.length>1||removed.length>1||record.sample)throw Error('bad');
  const payload=changed.length?{...record,version:record.version||0}:{id:record.id,version:record.version};
+ const key=privateKey;
+ if(payload.art?.file?.length>1398100){
+  const raw=payload.art.file.split(',')[1];
+  if(raw.length>20971520)throw Error('large');
+  payload.upload=crypto.randomUUID();
+  payload.art={...payload.art,parts:Math.ceil(raw.length/1048576)};
+  delete payload.art.file;
+  for(let part=0;part<payload.art.parts;part++){
+   const query=new URLSearchParams({id:payload.id,v:payload.version,upload:payload.upload,part});
+   const res=await fetch('/api/surveys?'+query,{method:'PUT',redirect:'error',headers:{Authorization:'Bearer '+key},body:raw.slice(part*1048576,(part+1)*1048576)});
+   if(!res.ok)throw Error((await res.json()).error);
+  }
+ }
  if(new TextEncoder().encode(JSON.stringify(payload)).length>1500000)throw Error('large');
- const response=await cloudRequest(privateKey,changed.length?'PUT':'DELETE',payload);
+ const response=await cloudRequest(key,changed.length?'PUT':'DELETE',payload);
+ if(payload.upload)record.art=payload.art;
  if(changed.length)record.version=response.version;
  entries=list;
  }finally{saving=false}

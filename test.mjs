@@ -45,3 +45,21 @@ await request(a,'PUT',{...gps,version:1,gps:'91, 74.8'},400);
 await request(a,'PUT',{...gps,version:1,gps:'12.9, 181'},400);
 assert.deepEqual((await request(b)).rows,[]);
 console.log('Verified GPS field persistence, validation and account isolation');
+for(const size of [10,15]){
+ const id=crypto.randomUUID(),upload=crypto.randomUUID(),bytes=size*1048576;
+ const data=randomBytes(bytes);data.write('%PDF-1.4');
+ const raw=data.toString('base64');
+ const send=(key,query,body)=>worker.fetch(new Request('https://example.org/api/surveys?'+new URLSearchParams(query),{method:body?'PUT':'GET',headers:{authorization:'Bearer '+key},body}),env);
+ for(let i=0;i<raw.length;i+=1048576)assert.equal((await send(a,{upload,id,v:0,part:i/1048576},raw.slice(i,i+1048576))).status,200);
+ assert.equal((await send(a,{upload,id,v:0,part:20},'AAAA')).status,413);
+ await request(a,'PUT',{...record,id,upload,art:{kind:'pdf',name:'test.pdf',lines:[],bytes}});
+ const meta=(await request(a)).rows.find(x=>x.id===id);
+ await request(a,'PUT',{...meta,done:true});
+ assert.equal((await send(b,{file:id,v:2})).status,404);
+ let out='';
+ for(let part=0;part<meta.art.parts;part++)out+=await (await send(a,{file:id,v:2,part})).text();
+ assert.ok(out===raw);
+ await request(a,'DELETE',{id,version:2});
+ assert.equal(db.prepare('SELECT count(*) AS n FROM sketch_parts WHERE survey=?').get(id).n,0);
+ console.log(size+' MiB round trip OK');
+}
