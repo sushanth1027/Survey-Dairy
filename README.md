@@ -4,7 +4,7 @@ A field visit planner in English and Kannada. Choose a day, record the village a
 
 ## Storage and scope
 
-The live app requires an approved key and saves survey data only to Cloudflare D1. Sign in again after reloading. Refresh the diary to see changes made by other users. A failed save does not create an offline copy. Keep the form open and retry.
+The live app requires a username and password and saves survey data only to Cloudflare D1. Sessions last up to 12 hours, or 30 days with Remember me. Refresh the diary to see changes made by other users. A failed save does not create an offline copy. Keep the form open and retry.
 
 To recover older records, use the original browser profile on the same site. Sign in, choose Recover old visits, check the date and name, and copy one visit at a time. The original remains untouched. Already imported IDs are excluded. Do not clear browser data until recovery is verified.
 
@@ -12,7 +12,7 @@ To recover older records, use the original browser profile on the same site. Sig
 
 Bind SURVEY_DB to the production D1 database and apply schema.sql. Deploy dist with _worker.js and _routes.json. Exclude SurveyDiary-Demo.html from production. That separate offline demo uses sample records and browser storage. Run node test.mjs and node test-cloud.cjs with Node 24.
 
-Provision individual access keys securely outside the repository. Only the SHA-256 hash of each key belongs in diary_access. Keys assigned the same owner_id share full access to that diary. Disable a key by setting enabled to zero. Never put keys in the public deployment.
+Each user opens a private setup link once on the production origin to choose a password. Keep setup hashes and access identifiers in the private D1 book_invites table. The two users share one owner ID. Disable an account by setting its diary_access enabled flag to zero.
 
 ## Field dashboard
 

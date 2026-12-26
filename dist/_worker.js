@@ -29,13 +29,11 @@ async function api(req,env,url){
   await db.prepare('SELECT owner_id FROM diary_access WHERE 0').all();
   return json({database:'ready'});
  }
- if(url.pathname!=='/api/surveys')return fail(404,'missing');
  if(req.headers.has('Origin')&&req.headers.get('Origin')!==url.origin)return fail(403,'denied');
- const key=req.headers.get('Authorization')||'';
- if(!/^Bearer [0-9a-f]{64}$/.test(key))return fail(401,'denied');
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',utf8.encode(key.slice(7)))),n=>n.toString(16).padStart(2,'0')).join('');
- const user=await db.prepare('SELECT owner_id FROM diary_access WHERE key_hash=? AND enabled=1').bind(hash).first();
- if(!user)return fail(401,'denied');
+ if(req.headers.has('Sec-Fetch-Site')&&!['same-origin','none'].includes(req.headers.get('Sec-Fetch-Site')))return fail(403,'denied');
+ const user=await authenticate(req,db,url);
+ if(user instanceof Response)return user;
+ if(url.pathname!=='/api/surveys')return fail(404,'missing');
  const owner=user.owner_id;
  const idOK=id=>typeof id==='string'&&/^[0-9a-f-]{24,64}$/.test(id);
  const uploadOK=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
@@ -126,3 +124,63 @@ export default {async fetch(req,env){
  try{return await api(req,env,url)}catch{return fail(503,'unavailable')}
 }};
 
+
+const authSchema=[
+ "CREATE TABLE IF NOT EXISTS book_users(login TEXT PRIMARY KEY,access_id TEXT NOT NULL,salt TEXT NOT NULL,verifier TEXT NOT NULL)",
+ "CREATE TABLE IF NOT EXISTS book_sessions(digest TEXT PRIMARY KEY,login TEXT NOT NULL,expires INTEGER NOT NULL)",
+ "CREATE TABLE IF NOT EXISTS book_attempts(bucket TEXT PRIMARY KEY,hits INTEGER NOT NULL,expires INTEGER NOT NULL)"
+];
+
+const hexString=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+const randomToken=()=>hexString(crypto.getRandomValues(new Uint8Array(32)));
+const digest=async value=>hexString(await crypto.subtle.digest('SHA-256',utf8.encode(value)));
+async function verifier(password,salt){
+ const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
+ return hexString(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf8.encode(salt),iterations:100000},key,256));
+}
+const cookieName='__Host-survey';
+function cookieResponse(login,token,age){
+ const r=json({login});
+ r.headers.set('Set-Cookie',cookieName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict'+(age!=null?'; Max-Age='+age:''));
+ return r;
+}
+async function authenticate(req,db,url){
+ const token=(req.headers.get('Cookie')||'').match(/(?:^|; *)__Host-survey=([a-f0-9]{64})(?:;|$)/)?.[1];
+ const hash=token?await digest(token):null;
+ const now=Math.floor(Date.now()/1000);
+ if(url.pathname==='/api/login'){
+  if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json'||Number(req.headers.get('Content-Length'))>2048)return fail(400,'bad');
+  let data;try{data=await req.json()}catch{return fail(400,'bad')}
+  const login=String(data?.login||'').trim().toLowerCase(),pass=data?.password;
+  if(!['sushanth','prashanth'].includes(login)||typeof pass!=='string'||!/^[a-f0-9]{64}$/.test(pass))return fail(401,'denied');
+  for(const sql of authSchema)await db.prepare(sql).run();
+  const bucket=await digest(login+'|'+(req.headers.get('CF-Connecting-IP')||'local')+'|'+Math.floor(now/600));
+  const rate=await db.prepare('INSERT INTO book_attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits').bind(bucket,now+600).first();
+  if(rate.hits>12)return fail(429,'slow');
+  const account=await db.prepare('SELECT invite,access FROM book_invites WHERE login=?').bind(login).first();
+  if(!account)return fail(401,'denied');
+  const user=await db.prepare('SELECT * FROM book_users WHERE login=?').bind(login).first();
+  if(data.setup){
+   if(user||typeof data.setup!=='string'||await digest(data.setup)!==account.invite)return fail(401,'denied');
+   const salt=randomToken(),v=await verifier(pass,salt);
+   const created=await db.prepare('INSERT OR IGNORE INTO book_users SELECT ?,key_hash,?,? FROM diary_access WHERE key_hash=? AND enabled=1').bind(login,salt,v,account.access).run();
+   if(!created.meta.changes)return fail(401,'denied');
+  }else{
+   if(!user||await verifier(pass,user.salt)!==user.verifier)return fail(401,'denied');
+  }
+  if(!await db.prepare('SELECT 1 FROM diary_access WHERE enabled=1 AND key_hash=?').bind(account.access).first())return fail(401,'denied');
+  const next=randomToken(),age=data.remember===true?2592000:43200;
+  await db.prepare('DELETE FROM book_sessions WHERE expires<=? OR digest=?').bind(now,hash||'').run();
+  await db.prepare('DELETE FROM book_attempts WHERE expires<=? OR bucket=?').bind(now,bucket).run();
+  await db.prepare('INSERT INTO book_sessions VALUES(?,?,?)').bind(await digest(next),login,now+age).run();
+  return cookieResponse(login,next,data.remember===true?age:null);
+ }
+ if(url.pathname==='/api/logout'&&req.method==='POST'){
+  if(hash)await db.prepare('DELETE FROM book_sessions WHERE digest=?').bind(hash).run();
+  return cookieResponse('', '',0);
+ }
+ if(!hash)return fail(401,'denied');
+ const user=await db.prepare('SELECT a.owner_id,s.login FROM book_sessions s JOIN book_users u ON s.login=u.login JOIN diary_access a ON a.key_hash=u.access_id WHERE a.enabled=1 AND s.digest=? AND s.expires>?').bind(hash,now).first();
+ if(!user)return fail(401,'denied');
+ return url.pathname==='/api/session'?json({login:user.login}):user;
+}

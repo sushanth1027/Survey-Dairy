@@ -8,10 +8,13 @@ const env={SURVEY_DB:{prepare(sql){const q=db.prepare(sql);let params=[];return 
 function account(name){
  const key=randomBytes(32).toString('hex');
  db.prepare('INSERT INTO diary_access(key_hash,owner_id) VALUES (?,?)').run(createHash('sha256').update(key).digest('hex'),name);
+ const hash=createHash('sha256').update(key).digest('hex');
+ db.prepare('INSERT INTO book_users VALUES(?,?,?,?)').run(name,hash,'salt','unused');
+ db.prepare('INSERT INTO book_sessions VALUES(?,?,?)').run(hash,name,Math.floor(Date.now()/1000)+100);
  return key;
 }
 async function request(key,method='GET',record=null,status=200){
- const req=new Request('https://example.org/api/surveys',{method,headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:record?JSON.stringify(record):undefined});
+ const req=new Request('https://example.org/api/surveys',{method,headers:{cookie:'__Host-survey='+key,'content-type':'application/json'},body:record?JSON.stringify(record):undefined});
  const res=await worker.fetch(req,env);assert.equal(res.status,status);return res.json();
 }
 const a=account('one'),b=account('two');
@@ -31,7 +34,7 @@ const doc={...record,id:crypto.randomUUID(),art:{file,kind:'pdf',name:'Survey.pd
 await request(a,'PUT',doc);
 const metadata=(await request(a)).rows[0];assert.equal(metadata.art.file,undefined);
 await request(a,'PUT',{...metadata,done:true});
-const readFile=key=>worker.fetch(new Request('https://example.org/api/surveys?file='+doc.id+'&v=2',{headers:{Authorization:'Bearer '+key}}),env);
+const readFile=key=>worker.fetch(new Request('https://example.org/api/surveys?file='+doc.id+'&v=2',{headers:{cookie:'__Host-survey='+key}}),env);
 assert.equal((await readFile(b)).status,404);assert.equal((await (await readFile(a)).json()).file,file);
 await request(a,'PUT',{...metadata,version:2,art:null});
 assert.equal((await request(a)).rows[0].art,null);
@@ -49,7 +52,7 @@ for(const size of [10,15]){
  const id=crypto.randomUUID(),upload=crypto.randomUUID(),bytes=size*1048576;
  const data=randomBytes(bytes);data.write('%PDF-1.4');
  const raw=data.toString('base64');
- const send=(key,query,body)=>worker.fetch(new Request('https://example.org/api/surveys?'+new URLSearchParams(query),{method:body?'PUT':'GET',headers:{authorization:'Bearer '+key},body}),env);
+ const send=(key,query,body)=>worker.fetch(new Request('https://example.org/api/surveys?'+new URLSearchParams(query),{method:body?'PUT':'GET',headers:{cookie:'__Host-survey='+key},body}),env);
  for(let i=0;i<raw.length;i+=1048576)assert.equal((await send(a,{upload,id,v:0,part:i/1048576},raw.slice(i,i+1048576))).status,200);
  assert.equal((await send(a,{upload,id,v:0,part:20},'AAAA')).status,413);
  await request(a,'PUT',{...record,id,upload,art:{kind:'pdf',name:'test.pdf',lines:[],bytes}});
@@ -74,3 +77,23 @@ assert.equal((await backlog()).length,1);
 await request(a,'PUT',{...(await backlog())[0],done:true});
 assert.equal((await backlog()).length,0);
 console.log('Nakshe status, dates, attachment and completion passed');
+const source=readFileSync('dist/_worker.js','utf8');
+const invite=randomBytes(32).toString('hex'),sha=s=>createHash('sha256').update(s).digest('hex');
+for(const [login,key] of [['sushanth',a],['prashanth',b]])db.prepare('INSERT INTO book_invites VALUES(?,?,?)').run(login,sha(invite),sha(key));
+const auth=worker;
+const call=(url,cookie='',body)=>auth.fetch(new Request('https://example.org/api/'+url,{headers:{cookie,'Content-Type':'application/json'},method:body?'POST':'GET',body:body&&JSON.stringify(body)}),env);
+for(const login of ['sushanth','prashanth']){
+ const args={login,password:sha(randomBytes(32)),remember:true};
+ assert.equal((await call('login','',{...args,setup:'wrong'})).status,401);
+ const res=await call('login','',{...args,setup:invite});
+ assert.equal(res.status,200);
+ const cookie=res.headers.get('Set-Cookie').split(';')[0];
+ assert.match(res.headers.get('Set-Cookie'),/Max-Age=2592000/);
+ assert.equal((await call('login','',{...args,setup:invite})).status,401);
+ assert.equal((await call('login','',{...args,password:sha('wrong')})).status,401);
+ assert.equal((await call('surveys',cookie)).status,200);
+ assert.equal((await call('logout',cookie,{})).status,200);
+ assert.equal((await call('session',cookie)).status,401);
+ assert.equal((await call('login','',args)).status,200);
+}
+console.log('Setup, reuse rejection, login, remember me and logout passed');

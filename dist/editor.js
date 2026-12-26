@@ -112,7 +112,7 @@ async function original(art){
   const chunks=[],key=privateKey;
   for(let part=0;part<art.parts;part++){
    const query=new URLSearchParams({file:rec.id,v:rec.version,part});
-   const response=await fetch('/api/surveys?'+query,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'});
+   const response=await fetch('/api/surveys?'+query,{cache:'no-store',redirect:'error'});
    if(!response.ok)throw Error();
    chunks.push(await response.text());
   }
@@ -120,7 +120,7 @@ async function original(art){
   if(raw.length!==4*Math.ceil(art.bytes/3))throw Error();
   return 'data:'+(art.kind==='pdf'?'application/pdf':'image/'+art.kind)+';base64,'+raw
  }
- const r=await fetch('/api/surveys?file='+encodeURIComponent(rec.id)+'&v='+rec.version,{headers:{Authorization:'Bearer '+privateKey},cache:'no-store',redirect:'error'});
+ const r=await fetch('/api/surveys?file='+encodeURIComponent(rec.id)+'&v='+rec.version,{cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error();
  return (await r.json()).file
 }

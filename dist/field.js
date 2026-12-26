@@ -280,7 +280,7 @@ async function transferParts(payload,raw,key){
    if(stop)throw Error('cancel');
    const query=new URLSearchParams({id:payload.id,v:payload.version,upload:payload.upload,part});
    let res;
-   try{res=await fetch('/api/surveys?'+query,{method:'PUT',redirect:'error',headers:{Authorization:'Bearer '+key},body:raw.slice(part*1048576,(part+1)*1048576)})}
+   try{res=await fetch('/api/surveys?'+query,{method:'PUT',redirect:'error',body:raw.slice(part*1048576,(part+1)*1048576)})}
    catch{if(stop)throw Error('cancel');paused=true;pause.textContent=t('retryFile');part--;continue}
    if(!res.ok)throw Error((await res.json()).error);
    if(stop)throw Error('cancel');

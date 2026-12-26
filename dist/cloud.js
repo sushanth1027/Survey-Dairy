@@ -19,26 +19,17 @@ Object.assign(copy,{
 let privateKey='',saving=false;
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
 async function cloudRequest(key,method='GET',record=null,after=''){
- const res=await fetch('/api/surveys'+(after?'?after='+encodeURIComponent(after):''),{method,redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:record?JSON.stringify(record):undefined});
+ const res=await fetch('/api/surveys'+(after?'?after='+encodeURIComponent(after):''),{method,redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},body:record?JSON.stringify(record):undefined});
  const result=await res.json();
+ if(res.status===401&&privateKey)location.reload();
  if(!res.ok)throw new Error(result.error);
  return result;
 }
-function openPrivate(){
- show(modal,topbar('private')+'<div class="inner"><p>'+t('guide')+'</p><label>'+t('accessKey')+'<input type="password" id="keyinput" autocomplete="off" maxlength="64"></label><div id="approval"></div><div class="sideActions">'+btn('generateKey','requestKey','','link')+btn('connect','enter','','primary')+'</div></div>','small')
-}
-async function generateKey(){
- const key=hex(crypto.getRandomValues(new Uint8Array(32)));
- const digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)));
- if(!$('keyinput'))return;
- $('keyinput').value=key;
- $('approval').innerHTML='<p>'+t('keyHelp')+'</p><details><summary>'+t('accessKey')+'</summary><input readonly value="'+key+'"></details><label>'+t('approval')+'<input readonly value="'+digest+'"></label>';
-}
-function cloudError(e){return ['bad','denied','large','conflict'].includes(e.message)?e.message:'unavailable'}
+function cloudError(e){return ['bad','denied','large','conflict','slow'].includes(e.message)?e.message:'unavailable'}
 async function loadPrivate(b){
  if(saving)return;
- const key=privateKey||$('keyinput')?.value.trim().toLowerCase();
- if(!/^[a-f0-9]{64}$/.test(key||''))return toast('denied');
+ const key=privateKey||b.dataset.login;
+ if(!key)return toast('denied');
  b.disabled=true;saving=true;
  try{
  const records=[];let after='';
@@ -76,7 +67,7 @@ async function storePrivate(list){
 }
 function storageBanner(){
  if(demoMode)return '';
- return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t(privateKey?'private':entries.some(s=>s.sample)?'sampleDevice':'deviceOnly')+'</b>'+ (privateKey?btn('importOld','importOld','upload','link')+btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','lock','link'))+'</div>'
+ return '<div class="storageBanner'+(privateKey?' synced':' deviceStatus')+'"><b>'+t('private')+' · '+esc(privateKey)+'</b>'+ (privateKey?btn('importOld','importOld','upload','link')+btn('sync','refresh','','link')+btn('leave','leave','','link'):btn('private','enter','lock','link'))+'</div>'
 }
 addEventListener('pageshow',e=>{if(e.persisted&&privateKey)location.reload()});
 
@@ -90,11 +81,50 @@ Object.assign(copy,{
  oldHint:['For an older entry, sign in on the original device and choose Recover old visits.','ಹಳೆಯ ಭೇಟಿಗಾಗಿ ಹಿಂದಿನ ಸಾಧನದಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಮತ್ತು ಹಳೆಯ ಭೇಟಿಗಳನ್ನು ಪಡೆಯಿರಿ ಆಯ್ಕೆಮಾಡಿ.'],
  recoveryError:['Cannot read old visits in this browser.','ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಳೆಯ ಭೇಟಿಗಳನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.']
 });
+Object.assign(copy,{
+ userName:['Username','ಬಳಕೆದಾರರ ಹೆಸರು'],pass:['Password','ಪಾಸ್‌ವರ್ಡ್'],confirmPass:['Confirm password','ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ'],
+ remember:['Remember me for 30 days','೩೦ ದಿನಗಳವರೆಗೆ ನೆನಪಿಡಿ'],setPass:['Create password','ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸಿ'],
+ loginHint:['Sign in to your shared survey diary.','ನಿಮ್ಮ ಹಂಚಿದ ಸರ್ವೆ ಡೈರಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.'],
+ setupHint:['Choose a password of at least 10 characters. Use your private setup link only once.','ಕನಿಷ್ಠ ೧೦ ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ. ಖಾಸಗಿ ಲಿಂಕ್ ಒಮ್ಮೆ ಮಾತ್ರ ಬಳಸಿ.'],
+ mismatch:['Passwords do not match.','ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.'],
+ denied:['Check your username and password. First time? Open your private setup link.','ಹೆಸರು ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಪರಿಶೀಲಿಸಿ. ಮೊದಲ ಬಾರಿಗೆ ಖಾಸಗಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ.'],
+ spent:['Setup link invalid or already used. Try signing in.','ಲಿಂಕ್ ಅಮಾನ್ಯ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. ಸೈನ್ ಇನ್ ಮಾಡಿ.'],
+ slow:['Too many attempts. Try again in 10 minutes.','೧೦ ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.']
+});
+let setupLink;
+async function resumeSession(){
+ setupLink=location.hash.match(/^#setup=(sushanth|prashanth)\.([a-f0-9]{64})$/);
+ if(setupLink){history.replaceState(null,'',location.pathname);return false}
+ try{
+ const r=await fetch('/api/session',{cache:'no-store'});
+ if(!r.ok)return false;
+ const {login}=await r.json();
+ loginPage();const b=$('cloudLogin').querySelector('button[type=submit]');b.dataset.login=login;await loadPrivate(b);return !!privateKey;
+ }catch{return false}
+}
+async function signOut(){
+ try{const r=await fetch('/api/logout',{method:'POST'});if(!r.ok)throw Error();location.reload()}catch{toast('unavailable')}
+}
 function loginPage(){
  $('head').replaceChildren();
  $('app').className='loginWrap';
- $('app').innerHTML='<section class="panel loginCard"><div class="loginArt"><img width="52" height="52" src="mark.svg" alt=""></div><div class="inner"><div class="langs"><button data-a="en" aria-pressed="'+!lang+'">English</button><button data-a="kn" aria-pressed="'+!!lang+'">ಕನ್ನಡ</button></div><h1>'+t('brand')+'</h1><p>'+t('cloudGuide')+'</p><form id="cloudLogin"><label>'+t('accessKey')+'<input id="keyinput" required type="password" autocomplete="off" spellcheck="false"></label><button class="primary" type="submit">'+ic('lock')+t('enter')+'</button></form><p>'+t('oldHint')+'</p></div></section>';
- $('cloudLogin').onsubmit=e=>{e.preventDefault();loadPrivate(e.target.querySelector('button'))};
+ const setup=!!setupLink;
+ $('app').innerHTML='<section class="panel loginCard"><div class="loginArt"><img width="52" height="52" src="mark.svg" alt=""></div><div class="inner"><div class="langs"><button data-a="en" aria-pressed="'+!lang+'">English</button><button data-a="kn" aria-pressed="'+!!lang+'">ಕನ್ನಡ</button></div><h1>'+t('brand')+'</h1><p>'+t(setup?'setupHint':'loginHint')+'</p><form id="cloudLogin"><label>'+t('userName')+'<input name="username" autocomplete="username" autocapitalize="none" required '+(setup?'readonly value="'+setupLink[1]+'"':'')+'></label><label>'+t('pass')+'<input name="password" required type="password" minlength="10" maxlength="128" autocomplete="'+(setup?'new':'current')+'-password"></label>'+(setup?'<label>'+t('confirmPass')+'<input name="repeat" required type="password" autocomplete="new-password"></label>':'')+'<label class="rememberBox"><input name="remember" type="checkbox">'+t('remember')+'</label><button class="primary" type="submit">'+ic('lock')+t(setup?'setPass':'enter')+'</button><p role="alert" id="signinError"></p></form>'+(setup?'<a href="/">'+t('enter')+'</a>':'<p>'+t('oldHint')+'</p>')+'</div></section>';
+ $('cloudLogin').onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target,b=e.submitter||f.querySelector('button'),error=$('signinError'),v=new FormData(f),login=v.get('username').trim().toLowerCase(),pw=v.get('password');
+  if(setup&&pw!==v.get('repeat')){error.textContent=t('mismatch');return}
+  b.disabled=true;error.textContent='';
+  try{
+   const enc=new TextEncoder(),material=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+   const password=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('SurveyBook-v1:'+location.origin+':'+login),iterations:600000},material,256));
+   if(!f.isConnected)return;
+   const r=await fetch('/api/login',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({login,password,setup:setupLink?.[2],remember:v.has('remember')})});
+   if(!r.ok){error.textContent=t(r.status===429?'slow':r.status===401?(setup?'spent':'denied'):'unavailable');return}
+   setupLink=null;f.reset();b.dataset.login=login;await loadPrivate(b);
+   if(!privateKey)loginPage();
+  }catch{error.textContent=t('unavailable')}finally{b.disabled=false}
+ };
 }
 function readOld(){
  return new Promise((resolve,reject)=>{

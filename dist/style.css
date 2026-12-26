@@ -1133,3 +1133,6 @@ body:has(#cloudLogin) #head{display:none!important}
 .loginCard p{line-height:1.55;font-size:14px;margin:14px 0}
 #cloudLogin input,#cloudLogin button{display:flex;width:100%;min-height:49px;margin:10px 0}
 #cloudLogin button{justify-content:center}
+#cloudLogin .rememberBox{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+#cloudLogin .rememberBox input{display:inline-block;width:19px;min-height:19px;height:19px;margin:6px 0;accent-color:#18684e}
+#signinError{color:#bf4e27}

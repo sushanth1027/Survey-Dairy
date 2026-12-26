@@ -178,10 +178,10 @@ document.addEventListener('click',async e=>{
  if(a==='pick'){month=day.slice(0,7)+'-01';return show(modal,topbar('calendar')+`<div class="inner"><div class="cal">${calendar()}</div><input aria-label="${t('date')}" type="date" id="jump" min="1900-01-01" max="2199-12-31" value="${day}"></div>`,'small picker')}
  if(a==='close'){modal.close();return}
  if(a==='back'){over.close();return}
- if(a==='private')return openPrivate();
- if(a==='generateKey')return generateKey();
+
+
  if(a==='connect'||a==='sync')return loadPrivate(b);
- if(a==='leave'){if(!saving)location.reload();return}
+ if(a==='leave'){if(!saving)await signOut();return}
  if(a==='settings')return settings();
  if(a==='print')return window.print();
  if(a==='backup')return downloadFile(new Blob([JSON.stringify({surveyDiary:1,entries},null,2)],{type:'application/json'}),'Survey-Diary-'+indiaDate()+'.json');
@@ -222,5 +222,5 @@ for(const d of [modal,over]){
 let lastDate=indiaDate();
 function rollover(){const today=indiaDate();if(lastDate!==today&&!modal.open&&!over.open){if(day===lastDate){day=today;month=day.slice(0,7)+'-01'}lastDate=today;render()}}
 document.addEventListener('visibilitychange',()=>{rollover();updateHeroClock();document.documentElement.classList.toggle('pageHidden',document.hidden)});setInterval(()=>{rollover();updateHeroClock()},60000);
-document.addEventListener('DOMContentLoaded',async()=>{welcomeField();if(demoMode)await initDB();render()});
+document.addEventListener('DOMContentLoaded',async()=>{welcomeField();if(demoMode)await initDB();else if(await resumeSession())return;render()});
 
